@@ -1,6 +1,6 @@
 # What is new
 
-## Next
+## 0.2.0
 
 - A 7×7 board, with six shells, six pieces each and three rings. Choose it where
   you choose who is playing. Everyone in the game needs this version for it.
