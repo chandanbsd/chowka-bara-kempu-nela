@@ -67,8 +67,10 @@ func _run() -> void:
 			_note("the second game did not start clean")
 	if game.online.code != room:
 		_note("the second game changed rooms")
+	# On Wi-Fi the room goes when its host does, which may be before this is done.
+	var seat := game.online.seat
 	await create_timer(20.0).timeout
-	print("%s seat %d | %s | phrases heard %d%s | problems: %s" % [args[0], game.online.seat, first, _phrases, " | was away" if _vanished else "", problems if problems else "none"])
+	print("%s seat %d | %s | phrases heard %d%s | problems: %s" % [args[0], seat, first, _phrases, " | was away" if _vanished else "", problems if problems else "none"])
 	game._leave()
 	await create_timer(1.0).timeout
 	for file in ["settings.json", "game.json", "wifi.json"]:
