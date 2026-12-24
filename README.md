@@ -1,15 +1,97 @@
-# Chowka Bara: Kempu Nela (ಕೆಂಪು ನೆಲ)
+<p align="center">
+  <img src="store-assets/social/readme-hero-1600x700.jpg" alt="Cowrie shells tumbling over a chalk board on a red floor. Chowka Bara, Kempu Nela.">
+</p>
 
-The cowrie-shell game of Karnataka, played on a red-oxide floor
-(*kempu nela* is Kannada for "red floor"). By chandanbsd.
-Made with Godot 4.8 and GDScript.
+<p align="center">
+  <b>The cowrie-shell game of Karnataka, on the red floor where it belongs.</b><br>
+  Mac · Windows · Linux · Android · iPhone and iPad<br><br>
+  <a href="https://github.com/chandanbsd/chowka-bara-kempu-nela/releases"><b>Download</b></a> ·
+  <a href="#how-to-play">How to play</a> ·
+  <a href="PRIVACY.md">Privacy</a> ·
+  <a href="https://github.com/chandanbsd/chowka-bara-kempu-nela/issues">Help</a>
+</p>
+
+---
+
+**Chowka Bara** (ಚೌಕಾಬಾರ) is a race game that families in Karnataka have played
+for generations. You need a floor, a piece of chalk, a few cowrie shells, and
+whatever small things are at hand: tamarind seeds, bits of broken bangle,
+buttons, pebbles.
+
+***Kempu nela*** (ಕೆಂಪು ನೆಲ) means *red floor*: the polished red-oxide kind that
+keeps old houses cool in the afternoon. This game puts you back on it, with the
+sun coming through the window bars.
+
+<p align="center">
+  <img src="store-assets/social/play.webp" width="800" alt="The shells are shaken and thrown, four mouths land up, and a piece sends another home.">
+</p>
+
+## Ways to play
+
+- **Alone**, against the computer at three strengths.
+- **Together**, passing one device around.
+- **On the same Wi-Fi**, with no internet. One device runs the game.
+- **Online**, with friends anywhere, using a six-letter code.
+
+Two to four players, people and computers in any mix. In English and Kannada.
+**No accounts, no ads, no tracking.**
+
+<p align="center">
+  <img src="store-assets/ios/captures/02-throw.jpg" width="24%" alt="Four mouths up: Chowka!">
+  <img src="store-assets/ios/captures/01-board.jpg" width="24%" alt="Choosing where to move">
+  <img src="store-assets/ios/captures/04-friends.jpg" width="24%" alt="Waiting for friends with a six-letter code">
+  <img src="store-assets/ios/captures/06-kannada.jpg" width="24%" alt="The title in Kannada">
+</p>
+
+## How to play
+
+Hold the shells (or the space bar) to shake them, and let go to throw. Then
+choose a piece.
+
+1. **Throw.** Walk as many squares as there are mouths facing up. All four up is
+   **chowka**, 4. None up is **bara**, 8. Both give you another throw.
+2. **Go around.** Your four pieces start on your home square and go around the
+   outer ring, anticlockwise.
+3. **Send them home.** Land on another player's piece to send it back. That is a
+   **kadi**. It gives you another throw, and opens the inner ring to you.
+4. **Stay safe.** Pieces on the squares marked with a cross cannot be taken.
+5. **Come in.** Go around the inner ring, clockwise, to the centre. Whoever first
+   brings all four pieces there wins. The last step needs an exact throw.
+
+Every house plays a little differently, so these are switches:
+
+| House rule | Usually |
+|---|---|
+| Capture once before going inside | Yes |
+| Exact throw to reach the centre | Yes |
+| Three bonus throws in a row are lost | Yes |
+| Chowka or bara needed to bring a piece in | No |
+| Two on a square make a pair (*gatti*) | No |
+
+Did your house play it another way?
+[Tell us](https://github.com/chandanbsd/chowka-bara-kempu-nela/issues).
+
+## Get it
+
+Everything is on the
+[Releases page](https://github.com/chandanbsd/chowka-bara-kempu-nela/releases),
+which also says how to open it the first time. The game is not in the app stores
+yet.
+
+---
+
+# For developers
+
+Made with [Godot 4.8](https://godotengine.org) and GDScript. Every mesh is
+sculpted from formulas, every texture is painted by a shader, every sound is
+synthesised, and the shells fall by their own small physics. The online room
+server is C#.
 
 ## Run it
 
-    ~/Applications/Godot.app/Contents/MacOS/Godot --path .
-
-Hold the shells (or the space bar) to shake them and let go to throw, then
-choose a piece. Escape opens the menu.
+```bash
+godot --path .
+```
 
 ## Where things are
 
@@ -17,48 +99,52 @@ choose a piece. Escape opens the menu.
 |---|---|
 | `src/rules` | The whole game as plain logic: route, house rules, turns, computer players |
 | `src/world` | Room, board, pieces, shells and the physics of a throw |
-| `src/net` | The line to an online room: joining, reconnecting, catching up |
+| `src/net` | The line to a room, and a room that runs on a player's own device |
 | `src/ui` | Menus, on-screen prompts, English and Kannada text (`words.gd`) |
 | `src/game.gd` | Turns, input and camera |
 | `shaders` | Floor, chalk, shells, glass, brass and so on |
-| `tools` | `bake.gd` makes the meshes and textures, `make_sounds.py` makes the sounds |
+| `rooms` | The online room server, in C# |
+| `server` | The same server for Cloudflare Workers, not in use |
+| `tools` | Make the meshes, sounds, icons, store pictures and films |
+| `store-assets` | Pictures, films and words for each store |
+| `docs` | [How to make a release](docs/RELEASING.md) |
 
-## Playing online
+## How playing together works
 
-One player makes a room and passes on its six-letter code. There are no
-accounts. The room server (`server/`, for Cloudflare Workers) throws the shells
-and keeps the list of throws and moves. Every device checks that list against
-the rules, so a throw cannot be faked and nobody's device has to stay on.
+Every room is one numbered list of throws and moves. Each device works through
+the same list with the same rules and skips anything that is not allowed, so all
+boards agree and nobody's device is in charge.
 
-The server stores, per room: the house rules, which seats are taken, a
-fingerprint of each seat's secret, and the throws and moves. No names, no
-internet addresses, no logs. A room is wiped 21 days after its last move, or
-after a day if the game never started. Offline games never leave the device.
+- **Online**, the room server throws the shells and keeps the list. No device can
+  choose its own throw. A room is wiped 21 days after its last use.
+- **On the same Wi-Fi**, the host's game does the same job. The six-letter code
+  *is* the host's address on the local network, so there is nothing to search for.
 
-To run rooms on this computer only:
+To run the online server on your own computer:
 
-    cd server && npm install && npm run dev
+```bash
+cd rooms && ASPNETCORE_URLS=http://127.0.0.1:8787 dotnet run -c Release
+```
 
-To put them on the internet, with your own Cloudflare account:
-
-    cd server && npx wrangler login && npm run deploy
-
-then set `online/server` in `project.godot` to the address it prints.
+then start the game with `KEMPU_NELA_SERVER=http://127.0.0.1:8787`. More in
+[rooms/README.md](rooms/README.md).
 
 ## Checks
 
-With the room server running on this computer:
+```bash
+python3 tests/all.py             # rules, shells, offline games, Wi-Fi, rooms
+python3 tests/online_check.py    # whole games between copies, with dropped lines
+```
 
-    python3 tests/all.py             # rules, shells, offline games, rooms
-    python3 tests/online_check.py    # whole online games between copies
-
-These open a window, click through the game and save pictures:
-
-    G=~/Applications/Godot.app/Contents/MacOS/Godot
-    $G --path . --script tests/play_through.gd -- /some/folder 3
-    $G --path . --script tests/online_shots.gd -- /some/folder
+Both start their own room server and need .NET 10 and Node. GitHub runs them on
+every push. Some more open a window and save pictures: see the top of
+`tests/play_through.gd` and `tests/menu_shots.gd`.
 
 ## Credits
 
-Fonts: Tiro Kannada and Baloo Tamma 2, both under the SIL Open Font License
-(see `assets/fonts`). Everything else was made for this game.
+By chandanbsd. Fonts: Tiro Kannada and Baloo Tamma 2, under the SIL Open Font
+License (see `assets/fonts`). Made with Godot Engine, under the MIT license.
+Everything else was made for this game.
+
+No licence has been chosen for the game's own code and art yet, so all rights are
+reserved for now. You are welcome to read it.

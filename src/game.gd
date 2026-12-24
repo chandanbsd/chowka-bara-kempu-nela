@@ -582,7 +582,7 @@ func _celebrate(seat: int) -> void:
 	if online == null:
 		settings.forget_game()
 	sounds.play("win", 1.0)
-	hud.shout(Words.say("win", Words.say("seat_%d" % seat)), 84, Look.TURMERIC, 1.6, true)
+	hud.shout(Words.say("win", Words.say("seat_%d" % seat)), 84, Look.TURMERIC, 1.6, not _tall())
 	room.shower_petals()
 	var me := _session
 	await _pause(2.4)
@@ -725,7 +725,7 @@ func _process(delta: float) -> void:
 	camera.transform = from.interpolate_with(_play_pose, t)
 	camera.fov = lerpf(_menu_fov(), 34.0, t)
 	var beside := shells.area.get_center()
-	hud.shout_at = camera.unproject_position(Vector3(beside.x, 0, shells.area.end.y + 0.45))
+	hud.shout_at = camera.unproject_position(Vector3(beside.x, 0, shells.area.end.y + (-0.35 if _tall() else 0.45)))
 	# Beyond this range nothing casts a shadow, and the back wall needs one.
 	room.sun.directional_shadow_max_distance = lerpf(60.0, camera.position.length() + 5.0, t)
 
@@ -758,6 +758,8 @@ func _menu_fov() -> float:
 
 func _resized() -> void:
 	var window := get_window()
+	if window == null:
+		return  # closing
 	var tall := window.size.y > window.size.x
 	var base := Vector2(640, 1000) if tall else Vector2(1060, 680)
 	window.content_scale_size = Vector2i.ZERO
@@ -769,14 +771,11 @@ func _resized() -> void:
 		Look.button_height = clampf(44.0 / points, 54.0, 70.0)
 		hud.fit_fingers()
 	var extent := 2.5 + 0.50
-	var view: Rect2
 	if tall:
 		shells.set_area(Rect2(-2.2, 3.60, 4.4, 3.2))
-		view = Rect2(-extent, -extent - 0.2, extent * 2.0, extent + 7.4)
 	else:
 		shells.set_area(Rect2(3.35, -1.55, 3.2, 3.3))
-		view = Rect2(-extent, -extent, extent + 6.6, extent * 2.0)
-	_play_pose = _frame(view, 74.0 if tall else 59.0)
+	_play_pose = _frame([Rect2(-extent, -extent - 0.1, extent * 2.0, extent * 2.0 + 0.1), shells.area.grow(0.1)], 74.0 if tall else 59.0)
 	_menu_pose = Transform3D(Basis.IDENTITY, MENU_EYE + (Vector3(-1.2, 2.6, 2.4) if tall else Vector3.ZERO))
 	var scale_ui := Vector2(get_viewport().get_visible_rect().size) / Vector2(window.size)
 	var safe := DisplayServer.get_display_safe_area()
@@ -788,31 +787,38 @@ func _resized() -> void:
 
 
 ## Finds the closest camera, tilted by `pitch` degrees, that shows all of
-## `area` with room at the bottom for the prompts.
-func _frame(area: Rect2, pitch: float) -> Transform3D:
+## `areas` with room at the bottom for the prompts.
+func _frame(areas: Array[Rect2], pitch: float) -> Transform3D:
 	var size := get_viewport().get_visible_rect().size
 	var tan_y := tan(deg_to_rad(34.0) / 2.0)
 	var tan_x := tan_y * size.x / size.y
-	var low := -1.0 + 2.0 * 0.150
+	var low := -1.0 + 2.0 * (0.150 if size.y > size.x else 0.195)
 	var high := 1.0 - 2.0 * (0.085 if size.y > size.x else 0.030)
 	var wide := 1.0 - 0.02
 	var angle := deg_to_rad(pitch)
 	var back := Vector3(0, sin(angle), cos(angle))
-	var target := Vector3(area.get_center().x, 0, area.get_center().y)
-	var corners := [Vector3(area.position.x, 0, area.position.y), Vector3(area.end.x, 0, area.position.y), Vector3(area.position.x, 0, area.end.y), Vector3(area.end.x, 0, area.end.y)]
+	var middle := areas[0].merge(areas[1]).get_center()
+	var target := Vector3(middle.x, 0, middle.y)
+	var corners := []
+	for area in areas:
+		for corner in [area.position, area.end, Vector2(area.position.x, area.end.y), Vector2(area.end.x, area.position.y)]:
+			corners.append(Vector3(corner.x, 0, corner.y))
 	var pose := Transform3D.IDENTITY
 	var distance := 14.0
 	for i in 60:
 		pose = Transform3D(Basis.IDENTITY, target + back * distance).looking_at(target, Vector3.UP)
 		var bottom := INF
 		var top := -INF
-		var side := 0.0
+		var left := INF
+		var right := -INF
 		for corner in corners:
 			var p: Vector3 = pose.affine_inverse() * corner
 			bottom = minf(bottom, p.y / -p.z / tan_y)
 			top = maxf(top, p.y / -p.z / tan_y)
-			side = maxf(side, absf(p.x / -p.z / tan_x))
-		var fill := maxf(side / wide, (top - bottom) / (high - low))
+			left = minf(left, p.x / -p.z / tan_x)
+			right = maxf(right, p.x / -p.z / tan_x)
+		var fill := maxf((right - left) * 0.5 / wide, (top - bottom) / (high - low))
 		distance *= lerpf(1.0, fill, 0.6)
+		target.x += (left + right) * 0.5 * tan_x * distance * 0.6
 		target.z += ((bottom + top) * 0.5 - (low + high) * 0.5) * -tan_y * distance / sin(angle) * 0.6
 	return pose

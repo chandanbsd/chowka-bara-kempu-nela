@@ -35,7 +35,7 @@ func _build_environment() -> void:
 	e.sky.sky_material = sky
 	e.ambient_light_sky_contribution = 1.0
 	# Without bounced light, the shade needs lifting.
-	e.ambient_light_energy = 0.62 if rich else 1.45
+	e.ambient_light_energy = 0.62 if rich else 3.1
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 1.12
 	e.adjustment_enabled = true
@@ -73,12 +73,18 @@ func _build_sun() -> void:
 	add_child(sun)
 	sun.look_at_from_position(SUN_FROM * 10.0, Vector3.ZERO)
 	sun.light_color = Color(1.0, 0.80, 0.55)
-	sun.light_energy = 5.6
+	sun.light_energy = 5.6 if rich else 4.9
 	sun.light_specular = 0.45
 	sun.light_angular_distance = 0.15
 	sun.light_volumetric_fog_energy = 1.6
 	sun.shadow_enabled = true
-	sun.shadow_blur = 1.0 if rich else 2.0
+	# Phones cannot soften a shadow with its distance, as the light through a real
+	# window does. Blurring them all, with thinner bars, comes close.
+	sun.shadow_blur = 1.0 if rich else 4.5
+	if not rich:
+		# Godot gives phones hard shadows unless told otherwise.
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 	sun.shadow_bias = 0.012
 	sun.shadow_normal_bias = 0.25
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -95,7 +101,7 @@ func _build_sun() -> void:
 	_blocker(frame, Vector3(30 + wide, 0, 0), Vector3(60, 120, 0.2))
 	_blocker(frame, Vector3(-30 - wide, 0, 0), Vector3(60, 120, 0.2))
 	for i in 6:
-		_blocker(frame, Vector3((i - 2.5) * wide * 2.0 / 6.4, 0, 0), Vector3(0.20, tall * 2.2, 0.16))
+		_blocker(frame, Vector3((i - 2.5) * wide * 2.0 / 6.4, 0, 0), Vector3(0.20 if rich else 0.15, tall * 2.2, 0.16))
 	_blocker(frame, Vector3(0, 0.15, 0), Vector3(wide * 2.2, 0.24, 0.16))
 
 

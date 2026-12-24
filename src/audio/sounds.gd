@@ -14,6 +14,11 @@ var _drone: AudioStreamPlayer
 
 
 func _ready() -> void:
+	# Many knocks at once can add up to more than a speaker can play.
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -1.5
+		AudioServer.add_bus_effect(0, limiter)
 	for i in 20:
 		var player := AudioStreamPlayer.new()
 		add_child(player)

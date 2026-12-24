@@ -13,3 +13,6 @@ The first version to try.
   bonus throws lost, chowka or bara to enter, and pairs (gatti).
 - English and Kannada.
 - No accounts, no ads, no tracking.
+
+**Online play is not switched on yet.** The game is ready, and will start working
+online by itself once the room server is reachable. Everything else works now.
