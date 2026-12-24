@@ -1,0 +1,152 @@
+extends SceneTree
+## One player in a whole online game, played by itself. Start one copy per
+## person, with the room server running. All copies should print the same end.
+##   godot --headless --fixed-fps 30 --path . --script tests/online_game.gd -- <make|join> <code file> <seats, e.g. 0204> [drops] [vanish]
+## `drops` cuts the line now and then. `vanish` leaves mid-game, stays away while
+## a computer stands in, and comes back.
+
+const SPEED_UP_MS := 2
+
+var game: Game
+var problems := {}
+var _next_drop := 0
+var _vanished := false
+var _stood_in := false
+var _phrases := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _process(_delta: float) -> bool:
+	OS.delay_msec(SPEED_UP_MS)
+	return false
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var making := args[0] == "make"
+	Settings.folder = "user://check_%d_" % OS.get_process_id()
+	game = load("res://main.tscn").instantiate()
+	root.add_child(game)
+	game.hurry = 0.25
+	await process_frame
+	if making:
+		for i in 4:
+			game.settings.online_seats[i] = args[2][i].to_int()
+		game.menu.room_requested.emit()
+		await _until(func(): return game.online != null and game.online.seat >= 0, "making a room")
+		var file := FileAccess.open(args[1], FileAccess.WRITE)
+		file.store_string(game.online.code)
+		file.close()
+	else:
+		await _until(func(): return FileAccess.file_exists(args[1]) and FileAccess.get_file_as_string(args[1]).length() == 6, "a code to join")
+		game.menu.join_requested.emit(FileAccess.get_file_as_string(args[1]))
+	await _until(func(): return game._in_game, "the game to start")
+	game.online.said.connect(func(_seat, _phrase): _phrases += 1)
+	await _play_to_the_end("drops" in args, "vanish" in args)
+	var first := _digest()
+	await _until(func(): return game.menu.is_open() and game.menu._screen == "winner", "the winner screen")
+	var room := game.online.code
+	game.menu.again_requested.emit()
+	await _until(func(): return game._in_game and game.state.phase != GameState.Phase.OVER, "another game")
+	for seat in game.state.seats:
+		if game.state.positions[seat].max() > 8:
+			_note("the second game did not start clean")
+	if game.online.code != room:
+		_note("the second game changed rooms")
+	await create_timer(20.0).timeout
+	print("%s seat %d | %s | phrases heard %d%s | problems: %s" % [args[0], game.online.seat, first, _phrases, " | was away" if _vanished else "", problems if problems else "none"])
+	game._leave()
+	await create_timer(1.0).timeout
+	for file in ["settings.json", "game.json"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.folder + file))
+	quit(1 if problems else 0)
+
+
+func _play_to_the_end(drops: bool, vanish: bool) -> void:
+	var idle := 0
+	var seen := -1
+	_next_drop = 25 + randi() % 20
+	while game.state.phase != GameState.Phase.OVER or game._done < game.online.entries.size():
+		await process_frame
+		if game.online == null:
+			_note("thrown out of the room: " + game.menu.trouble)
+			return
+		var length := game.online.entries.size()
+		idle = 0 if length != seen else idle + 1
+		seen = length
+		if idle > 3000:
+			print("stuck: " + _where() + ", may throw %s, moves %d, shells %d" % [game._may_throw, game._moves.size(), game.shells.mode])
+			_note("stuck")
+			return
+		if drops and length >= _next_drop:
+			_next_drop = length + 40 + randi() % 30
+			if randf() < 0.5:
+				game.online._socket.close()
+			else:
+				game.online._dropped()
+		if vanish and not _vanished and length >= 30:
+			_vanished = true
+			await _go_away()
+			continue
+		if game.hud._stand_in.visible:
+			_stood_in = true
+			game.hud.stand_in_pressed.emit()
+			await create_timer(1.0).timeout
+			continue
+		if game._may_throw and game.shells.mode == Shells.Mode.RESTING:
+			game.shells.grab()
+			await create_timer(0.3).timeout
+			if game.online and game._may_throw:
+				if randf() < 0.04:
+					game.hud.phrase_chosen.emit(randi() % 6)
+				game._let_go()
+		elif not game._moves.is_empty():
+			var pick := ComputerPlayer.new(ComputerPlayer.Level.SHARP).choose(game.state)
+			game._pick(pick)
+		if game.board._pieces[game.online.seat][0].position.z < -2.6:
+			_note("own pieces are off the board")
+
+
+## Quits to the title mid-game, waits, then comes back from the list of rooms.
+func _go_away() -> void:
+	var length := game.online.entries.size()
+	game._leave()
+	await create_timer(60.0).timeout
+	if game.settings.rooms.is_empty():
+		_note("the room was forgotten")
+		return
+	var mine: Dictionary = game.settings.rooms[0]
+	game.menu.rejoin_requested.emit(mine.code, mine.token)
+	await _until(func(): return game._in_game, "the game to come back")
+	if game.online.entries.size() <= length:
+		_note("nobody stood in while this player was away")
+
+
+func _until(ready: Callable, what: String) -> void:
+	var frames := 0
+	while not ready.call():
+		await process_frame
+		frames += 1
+		if frames > 3000:
+			print("gave up waiting for %s: %s" % [what, _where()])
+			quit(1)
+			await create_timer(9.0).timeout
+
+
+func _where() -> String:
+	var o := game.online
+	return "screen %s open %s, in game %s, session %d, phase %d, turn %d, winner %d, done %d%s, trouble '%s'" % [
+		game.menu._screen, game.menu.is_open(), game._in_game, game._session, game.state.phase, game.state.turn, game.state.winner, game._done,
+		"" if o == null else ", entries %d, seat %d, on line %s, asking %s, driver %d, again %s, seats %s" % [o.entries.size(), o.seat, o.on_line, o._request, o.driver, o.again, o.seats.map(func(s): return [s.kind, s.here, s.stand_in])],
+		game.menu.trouble]
+
+
+func _digest() -> String:
+	return "winner %d after %d entries, end %s" % [game.state.winner, game.online.entries.size(), str(game.state.to_dict()).md5_text().left(10)]
+
+
+func _note(what: String) -> void:
+	problems[what] = problems.get(what, 0) + 1

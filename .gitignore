@@ -1,0 +1,6 @@
+.godot/
+build/
+.DS_Store
+export_credentials.cfg
+server/node_modules/
+server/.wrangler/

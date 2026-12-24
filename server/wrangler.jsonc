@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kempu-nela-rooms",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // No request logs: we do not want to know who plays.
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Per internet address. Mobile networks put many phones behind one address,
+  // so these are generous, yet guessing one of 308 million codes stays hopeless.
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "7101", "simple": { "limit": 30, "period": 60 } },
+    { "name": "JOIN_LIMIT", "namespace_id": "7102", "simple": { "limit": 300, "period": 60 } }
+  ]
+}

@@ -1,0 +1,47 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Chowka Bara: Kempu Nela"
+config/name_localized={
+"kn": "ಚೌಕಾಬಾರ: ಕೆಂಪು ನೆಲ"
+}
+config/description="Chowka Bara, the cowrie-shell game of Karnataka."
+config/version="0.1.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0.16, 0.045, 0.03, 1)
+boot_splash/show_image=false
+
+[debug]
+
+gdscript/warnings/integer_division=0
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=6
+
+[kempu_nela]
+
+; Where online rooms live. This address is only this computer: after putting
+; the server online, change it to the address that `npm run deploy` prints.
+online/server="http://127.0.0.1:8787"
+
+[physics]
+
+3d/run_on_separate_thread=false
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=4
