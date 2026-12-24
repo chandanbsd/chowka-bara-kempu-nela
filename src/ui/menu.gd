@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Title, players, house rules, pause and winner screens.
 
 signal start_requested
+signal lesson_requested
 signal continue_requested
 signal resume_requested
 signal leave_requested
@@ -110,7 +111,7 @@ func go_back() -> void:
 		"place": open(_place_from)
 		"about": open("help")
 		"licences": open("about")
-		"winner": leave_requested.emit()
+		"winner", "learnt": leave_requested.emit()
 		"players": open(_mode if _with_friends() else "title")
 		"online", "wifi":
 			if _connecting:
@@ -139,6 +140,7 @@ func refresh() -> void:
 		"lobby": _lobby()
 		"pause": _pause()
 		"winner": _win()
+		"learnt": _learnt()
 
 
 ## Playing with friends on other devices, wherever the room is.
@@ -518,7 +520,11 @@ func _help() -> void:
 	last.modulate.a = 0.75
 	var foot := _foot(column)
 	_button(foot, Words.say("about"), open.bind("about"))
-	Look.primary(_button(foot, Words.say("back"), go_back))
+	if _help_from == "title":
+		_button(foot, Words.say("back"), go_back)
+		Look.primary(_button(foot, Words.say("learn"), lesson_requested.emit))
+	else:
+		Look.primary(_button(foot, Words.say("back"), go_back))
 
 
 func _place_button(parent: Node) -> Button:
@@ -616,6 +622,21 @@ func _win() -> void:
 	Look.primary(again)
 	again.disabled = asked
 	_button(column, Words.say("leave"), leave_requested.emit)
+
+
+## The end of the lesson.
+func _learnt() -> void:
+	var column := _panel(480)
+	column.get_parent().size_flags_vertical = Control.SIZE_SHRINK_END
+	_heading(column, Words.say("learnt"))
+	var note := _label(column, Words.say("help_rules"), 20, HORIZONTAL_ALIGNMENT_CENTER)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Look.primary(_button(column, Words.say("play_alone"), func() -> void:
+		leave_requested.emit()
+		_choose_players("alone")))
+	var foot := _foot(column)
+	_button(foot, Words.say("learn_again"), lesson_requested.emit)
+	_button(foot, Words.say("back"), leave_requested.emit)
 
 
 func _panel(width: float) -> VBoxContainer:

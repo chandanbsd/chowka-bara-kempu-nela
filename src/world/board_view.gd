@@ -118,6 +118,15 @@ func mark_choices(choices: Array) -> void:
 		_marks.append(mark)
 
 
+## Rings round whole squares, to point them out.
+func point_out(cells: Array) -> void:
+	clear_marks()
+	for cell in cells:
+		var mark := _mark(0, 1.16, accent)
+		mark.position = at(cell) + Vector3.UP * 0.007
+		_marks.append(mark)
+
+
 func show_trail(route: Array, seat: int, piece: int) -> void:
 	clear_trail()
 	var from: Vector3 = _pieces[seat][piece].position
@@ -203,7 +212,12 @@ func _hop(tween: Tween, seat: int, piece: int, to: Vector3, time: float, height:
 		_pieces[seat][piece].position = p, 0.0, 1.0, time)
 
 
-func _settle_all(animated: bool) -> void:
+## Takes every piece to where the game has it, slowly enough to follow.
+func slide() -> void:
+	_settle_all(true, 0.8)
+
+
+func _settle_all(animated: bool, time := 0.15) -> void:
 	var slots := _slots()
 	for key in slots:
 		var node: MeshInstance3D = _pieces[key[0]][key[1]]
@@ -214,8 +228,8 @@ func _settle_all(animated: bool) -> void:
 			node.scale = size
 		elif node.position.distance_to(to) > 0.01 or not node.scale.is_equal_approx(size):
 			var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-			tween.tween_property(node, "position", to, 0.15)
-			tween.tween_property(node, "scale", size, 0.15)
+			tween.tween_property(node, "position", to, time)
+			tween.tween_property(node, "scale", size, time)
 
 
 ## Shares out the room on each square. Returns {[seat, piece]: [position, size]}.

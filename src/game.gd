@@ -32,6 +32,8 @@ var online: OnlineRoom
 var hosting: WifiRoom
 
 var _session := 0
+## The lesson, while someone is learning the game.
+var _lesson: Lesson
 ## How much of the room's list has been played out on the board.
 var _done := 0
 var _rng := RandomNumberGenerator.new()
@@ -80,6 +82,7 @@ func _ready() -> void:
 	menu.settings = settings
 	add_child(menu)
 	menu.start_requested.connect(_start)
+	menu.lesson_requested.connect(_learn)
 	menu.continue_requested.connect(_continue)
 	menu.resume_requested.connect(_resume)
 	menu.leave_requested.connect(_leave)
@@ -167,6 +170,9 @@ func _settings_changed() -> void:
 			_note_seats()
 			hud.set_online(true)
 			_nudge.emit()
+		elif _lesson:
+			board.notes[Lesson.YOU] = Words.say("you")
+		hud.refresh_coach()
 		board.refresh_names()
 		_refresh_prompt()
 
@@ -186,6 +192,21 @@ func _continue() -> void:
 
 
 func _begin(game: GameState) -> void:
+	_sit_down(game)
+	_show_board()
+	_run(_session)
+
+
+func _learn() -> void:
+	players = [0, 4, 2, 4]
+	_sit_down(Lesson.first_board())
+	board.notes[Lesson.YOU] = Words.say("you")
+	_lesson = Lesson.new(self)
+	_show_board()
+	_lesson.run(_session)
+
+
+func _sit_down(game: GameState) -> void:
 	_stop_waiting()
 	state = game
 	_computers.clear()
@@ -194,8 +215,6 @@ func _begin(game: GameState) -> void:
 			_computers[seat] = ComputerPlayer.new(players[seat] - 1)
 	board.view_seat = 0
 	board.notes = ["", "", "", ""]
-	_show_board()
-	_run(_session)
 
 
 func _show_board() -> void:
@@ -233,6 +252,8 @@ func _stop_waiting() -> void:
 	_threw.emit()
 	_moved.emit({})
 	_nudge.emit()
+	_lesson = null
+	hud.hide_coach()
 	if shells.mode == Shells.Mode.HELD:
 		shells.lie_down()
 
@@ -523,7 +544,8 @@ func _pick(move: Dictionary) -> void:
 		_nudge.emit()
 
 
-func _take_throw(me: int) -> int:
+## Waits for a throw and lets the shells fall. A lesson says how they land.
+func _take_throw(me: int, chosen := 0) -> int:
 	while shells.mode == Shells.Mode.FLYING:
 		await shells.landed
 	if me != _session:
@@ -546,14 +568,17 @@ func _take_throw(me: int) -> int:
 		if me != _session:
 			return 0
 		hud.hint("")
-	var value := state.config.roll(_rng)
+	var value := chosen if chosen > 0 else state.config.roll(_rng)
 	shells.let_go(state.config.mouths_for(value))
 	await shells.landed
 	return value
 
 
-func _take_move(me: int) -> Dictionary:
+## Waits for a move. A lesson may allow one piece only.
+func _take_move(me: int, only := -1) -> Dictionary:
 	var open := state.legal_moves()
+	if only >= 0:
+		open = open.filter(func(m): return m.piece == only)
 	if _computers.has(state.turn):
 		hud.hint(Words.say("thinking", Words.say("seat_%d" % state.turn)))
 		hud.show_values(state.pending, _values_of(open), 0)
@@ -619,15 +644,16 @@ func _act_out(events: Array[Dictionary], me: int) -> void:
 func _celebrate(seat: int) -> void:
 	hud.hint("")
 	hud.show_values([], [], 0)
-	if online == null:
+	if online == null and _lesson == null:
 		settings.forget_game()
 	sounds.play("win", 1.0)
+	hud.hide_coach()
 	hud.shout(Words.say("win", Words.say("seat_%d" % seat)), 84, Look.TURMERIC, 1.6, not _tall())
 	room.shower_petals()
 	var me := _session
 	await _pause(2.4)
 	if me == _session and state.phase == GameState.Phase.OVER:
-		menu.open("winner", seat)
+		menu.open("winner" if _lesson == null else "learnt", seat)
 
 
 func _refresh_prompt() -> void:
@@ -837,7 +863,8 @@ func _frame(areas: Array[Rect2], pitch: float) -> Transform3D:
 	var tan_y := tan(deg_to_rad(34.0) / 2.0)
 	var tan_x := tan_y * size.x / size.y
 	var low := -1.0 + 2.0 * (0.150 if size.y > size.x else 0.195)
-	var high := 1.0 - 2.0 * (0.085 if size.y > size.x else 0.030)
+	# In a lesson, a phone held upright has the guide above the board.
+	var high := 1.0 - 2.0 * ((0.190 if _lesson else 0.085) if size.y > size.x else 0.030)
 	var wide := 1.0 - 0.02
 	var angle := deg_to_rad(pitch)
 	var back := Vector3(0, sin(angle), cos(angle))

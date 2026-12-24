@@ -59,6 +59,9 @@ And **Kempu Nela**, the red floor at home, where it all starts.
 
 ## How to play
 
+New to it? Choose **How to play**, then **Learn by playing**: a short game that
+shows you each rule as it comes up.
+
 Hold the shells (or the space bar) to shake them, and let go to throw. Then
 choose a piece.
 

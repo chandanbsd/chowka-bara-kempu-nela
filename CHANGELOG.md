@@ -1,5 +1,11 @@
 # What is new
 
+## Next
+
+- *Learn by playing*, under How to play: a short game on the real board that shows
+  you each rule as it comes up.
+- Long names on the floor, such as "Tamarind • You • kadi", are no longer cut off.
+
 ## 0.2.0
 
 - A 7×7 board, with six shells, six pieces each and three rings. Choose it where

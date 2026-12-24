@@ -7,6 +7,8 @@ signal pair_toggled(together: bool)
 signal menu_pressed
 signal phrase_chosen(phrase: int)
 signal stand_in_pressed
+## Next was pressed on the guide, or the lesson is over.
+signal coach_next
 
 var _root := Control.new()
 var _hint := Label.new()
@@ -16,6 +18,10 @@ var _menu := Button.new()
 var _talk := Button.new()
 var _phrases := GridContainer.new()
 var _stand_in := Button.new()
+## The guide, during a lesson.
+var _coach := PanelContainer.new()
+var _coach_column := VBoxContainer.new()
+var _coach_said := {}
 var _shout_tween: Tween
 ## Middle of the called-out words, in screen units. Kept clear of the board.
 var shout_at := Vector2.ZERO
@@ -75,6 +81,12 @@ func _ready() -> void:
 	_stand_in.visible = false
 	bottom.add_child(_stand_in)
 	bottom.move_child(_stand_in, 0)
+	_coach.add_theme_stylebox_override("panel", Look.box(Color(Look.DARK, 0.90), 20, Color(Look.TURMERIC, 0.55), Vector2(20, 14)))
+	_coach_column.add_theme_constant_override("separation", 8)
+	_coach.add_child(_coach_column)
+	_coach.visible = false
+	_root.add_child(_coach)
+	_root.resized.connect(refresh_coach)
 	hint("")
 
 
@@ -122,6 +134,66 @@ func set_online(online: bool) -> void:
 func offer_stand_in(show: bool) -> void:
 	_stand_in.text = Words.say("stand_in")
 	_stand_in.visible = show
+
+
+## What a lesson has to say, on its `step` of `steps`. With `wait`, there is a
+## button to go on.
+func coach(step: int, steps: int, key: String, wait: bool) -> void:
+	_coach_said = {"step": step, "steps": steps, "key": key, "wait": wait}
+	refresh_coach()
+	_coach.modulate.a = 0.0
+	create_tween().tween_property(_coach, "modulate:a", 1.0, 0.25)
+
+
+func hide_coach() -> void:
+	_coach_said = {}
+	_coach.visible = false
+	coach_next.emit()
+
+
+func refresh_coach() -> void:
+	_coach.visible = not _coach_said.is_empty()
+	if not _coach.visible:
+		return
+	for child in _coach_column.get_children():
+		_coach_column.remove_child(child)
+		child.queue_free()
+	var tall := _root.size.y > _root.size.x
+	var said := _coach_said.duplicate()
+	# Above the shells, out of the way of the board and the round button.
+	var left := 26.0 + _menu.size.x
+	var width := _root.size.x - left - 14.0 if tall else minf(420.0, _root.size.x * 0.36)
+	var dots := Control.new()
+	dots.custom_minimum_size.y = 9
+	dots.draw.connect(func() -> void:
+		for i: int in said.steps:
+			dots.draw_circle(Vector2(5 + i * 17, 5), 4.5 if i + 1 == said.step else 3.5, Look.TURMERIC if i < said.step else Color(Look.CREAM, 0.30), true, -1.0, true))
+	_coach_column.add_child(dots)
+	var text := Label.new()
+	text.text = Words.say(said.key)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_theme_font_size_override("font_size", 20 if tall else 21)
+	text.add_theme_constant_override("line_spacing", -3)
+	# Without this it would work out its height as if it had no width at all.
+	text.custom_minimum_size.x = width - 40.0
+	_coach_column.add_child(text)
+	if said.wait:
+		var next := Look.primary(Button.new())
+		next.text = Words.say("next")
+		next.add_theme_font_size_override("font_size", 23)
+		next.custom_minimum_size.y = Look.button_height - 6
+		next.focus_mode = Control.FOCUS_NONE
+		next.size_flags_horizontal = Control.SIZE_SHRINK_END
+		next.pressed.connect(func() -> void:
+			# Gone at once: the pieces may take a moment to move on.
+			_coach_said.wait = false
+			refresh_coach()
+			coach_next.emit())
+		_coach_column.add_child(next)
+	_coach.custom_minimum_size.x = width
+	_coach.reset_size()
+	_coach.reset_size.call_deferred()
+	_coach.position = Vector2(left if tall else _root.size.x - width - 18.0, 14.0 if tall else 18.0)
 
 
 ## A phrase from one player, floating by their side of the board.
