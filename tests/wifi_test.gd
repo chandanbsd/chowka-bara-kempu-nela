@@ -44,6 +44,7 @@ func _run() -> void:
 	await _rules_of_the_room()
 	await _long_game()
 	await _again_without_someone()
+	await _again_while_cut_off()
 	await _explained()
 	WifiRoom.forget_saved()
 	for file in ["settings.json", "game.json"]:
@@ -144,6 +145,44 @@ func _again_without_someone() -> void:
 	host.inbox.clear()
 	var back := await _raw(gone.token)
 	_check(not (await _next(back, "welcome")).seats[2].stand_in, "and they can still come back")
+	raws.clear()
+	await room.shut()
+	WifiRoom.forget_saved()
+
+
+## Pressing "Play again" just as the line drops must still count.
+func _again_while_cut_off() -> void:
+	var kinds: Array[int] = [0, 4, 0, 4]
+	room = WifiRoom.new()
+	root.add_child(room)
+	room.open(RulesConfig.new(), kinds)
+	var host := OnlineRoom.new()
+	root.add_child(host)
+	host.join_own(room, ["BBBBBB"])
+	var friend := await _raw()
+	await _next(friend, "start")
+	friend.send({"t": "throw", "n": 0, "seat": 2})
+	host.ask({"t": "throw", "seat": 0})
+	await _next(friend, "act")
+	for how in ["cut", "dying"]:
+		await create_timer(0.4).timeout  # anything still on its way
+		room._table.again = []
+		if how == "cut":
+			host._dropped()
+		else:
+			# The other end has gone, and this one does not know it yet.
+			room._lines.filter(func(line): return line.seat == 0)[0].closing = true
+		host.ask_again()
+		if how == "dying":
+			await create_timer(0.2).timeout
+			host._dropped()
+		var until := Time.get_ticks_msec() + 4000
+		while 0 not in room._table.again and Time.get_ticks_msec() < until:
+			await process_frame
+		_check(0 in room._table.again, "play again counts when the line is " + how)
+	friend.send({"t": "again"})
+	_check(not (await _next(friend, "start")).is_empty() and not host._wants_again, "and is forgotten once the game has begun")
+	host.hang_up()
 	raws.clear()
 	await room.shut()
 	WifiRoom.forget_saved()

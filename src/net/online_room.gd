@@ -48,6 +48,8 @@ var _since_heard := 0.0
 var _closing_for := 0.0
 ## Something this device has asked for and not yet seen in the list.
 var _request := {}
+## Has asked for another game, and not yet seen that the room knows.
+var _wants_again := false
 
 
 static func server() -> String:
@@ -145,6 +147,7 @@ func stand_in(for_seat: int) -> void:
 
 
 func ask_again() -> void:
+	_wants_again = true
 	_send({"t": "again"})
 
 
@@ -299,7 +302,11 @@ func _hear(text: String) -> void:
 			if fresh:
 				# Everyone else began another game while this line was down.
 				_request = {}
+				_wants_again = false
 				started.emit()
+			if _wants_again:
+				# Asked while the line was down. Only once: asking twice means more.
+				_send({"t": "again"})
 			if is_asking():
 				if entries.size() == _request.n:
 					_send(_request)
@@ -316,6 +323,7 @@ func _hear(text: String) -> void:
 			is_started = true
 			entries.clear()
 			_request = {}
+			_wants_again = false
 			started.emit()
 		"act":
 			var entry := _clean(message.entry)
@@ -339,6 +347,8 @@ func _take_seating(message: Dictionary) -> void:
 	seats = message.seats.map(func(s): return {"kind": int(s.kind), "taken": bool(s.taken), "here": bool(s.here), "stand_in": bool(s.stand_in)})
 	driver = int(message.driver)
 	again = message.again.map(func(v): return int(v))
+	if seat in again:
+		_wants_again = false
 
 
 func _clean(entry: Dictionary) -> Dictionary:
