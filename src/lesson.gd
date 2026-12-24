@@ -82,7 +82,11 @@ func _taking() -> bool:
 
 func _going_inside() -> bool:
 	_say(6, "inside")
-	return await _move(1)
+	if not await _move(1):
+		return false
+	# Time to see where it went, before everything moves on.
+	await _game._pause(1.4)
+	return not _left()
 
 
 func _coming_home() -> void:

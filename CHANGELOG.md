@@ -1,6 +1,6 @@
 # What is new
 
-## Next
+## 0.3.0
 
 - *Learn by playing*, under How to play: a short game on the real board that shows
   you each rule as it comes up.
