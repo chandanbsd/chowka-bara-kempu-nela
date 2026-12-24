@@ -12,6 +12,16 @@
 
 GitHub runs the checks, builds every platform, starts the Mac, Windows and Linux
 builds once to see that they run, and publishes them on the Releases page.
+GitHub's Macs are scarce. If none comes free within a quarter of an hour, the
+release goes out without the Mac and iPhone files. Use *Re-run failed jobs* on
+that run later to add them, or build them on your own Mac:
+
+```bash
+godot --headless --path . --export-release macOS build/mac/ChowkaBara.zip
+tools/release/mac.sh build/mac/ChowkaBara.zip ChowkaBara-0.1.0-macos.dmg
+gh release upload v0.1.0 ChowkaBara-0.1.0-macos.dmg
+```
+
 Versions that start with `0.` are marked as early releases. To try the builds
 without publishing, run the *Release* workflow by hand.
 

@@ -234,6 +234,9 @@ jobs:
             printf '\nThe Mac build is still being made and will be added here.\n' >> notes.md
           fi
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            if [ "${{ needs.apple.result }}" != success ]; then
+              echo "Published before, and still no Mac: nothing to add."; exit 0
+            fi
             gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
             gh release upload "$GITHUB_REF_NAME" out/* --clobber
           else
