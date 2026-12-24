@@ -14,5 +14,5 @@ The first version to try.
 - English and Kannada.
 - No accounts, no ads, no tracking.
 
-**Online play is not switched on yet.** The game is ready, and will start working
-online by itself once the room server is reachable. Everything else works now.
+**Online play works.** The room server went live on 24 December 2026, soon
+after this version came out. You do not need to download the game again.
