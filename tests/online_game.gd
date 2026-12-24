@@ -170,18 +170,24 @@ func _go_away() -> void:
 
 
 func _until(ready: Callable, what: String) -> void:
-	var frames := 0
+	# In real time: a busy computer can take a while over any of these.
+	var began := Time.get_ticks_msec()
+	var patience := 15000.0 * maxf(1.0, OS.get_environment("PATIENCE").to_float())
 	while not ready.call():
 		await process_frame
-		frames += 1
-		if frames > 3000:
+		if Time.get_ticks_msec() - began > patience:
 			print("gave up waiting for %s: %s" % [what, _where()])
 			quit(1)
 			await create_timer(9.0).timeout
+	var took := (Time.get_ticks_msec() - began) / 1000.0
+	if took > 5.0 and what in ["making a room", "a code to join"]:
+		print("slow: %s took %.1f s" % [what, took])
 
 
 func _where() -> String:
 	var o := game.online
+	if game.state == null:
+		return "no game yet, screen %s, trouble '%s', room %s, seat %d, on line %s" % [game.menu._screen, game.menu.trouble, "none" if o == null else o.code, -1 if o == null else o.seat, o != null and o.on_line]
 	return "screen %s open %s, in game %s, session %d, phase %d, turn %d, winner %d, done %d%s, trouble '%s'" % [
 		game.menu._screen, game.menu.is_open(), game._in_game, game._session, game.state.phase, game.state.turn, game.state.winner, game._done,
 		"" if o == null else ", entries %d, seat %d, on line %s, asking %s, driver %d, again %s, seats %s" % [o.entries.size(), o.seat, o.on_line, o._request, o.driver, o.again, o.seats.map(func(s): return [s.kind, s.here, s.stand_in])],
