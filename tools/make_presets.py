@@ -32,6 +32,7 @@ android = {
     "launcher_icons/adaptive_foreground_432x432": "res://icons/android_front.png",
     "launcher_icons/adaptive_background_432x432": "res://icons/android_back.png",
     "launcher_icons/adaptive_monochrome_432x432": "res://icons/android_mono.png",
+    "screen/background_color": "Color(0.16, 0.045, 0.03, 1)", "splash_screen/background_color": "Color(0.16, 0.045, 0.03, 1)",
     "screen/immersive_mode": True, "screen/edge_to_edge": True,
     "user_data_backup/allow": False, "permissions/internet": True, "permissions/access_network_state": True,
 }
@@ -76,9 +77,10 @@ def written(value):
 
 out = ["; Made by tools/make_presets.py. Change that, not this.\n"]
 for i, (name, platform, path, options) in enumerate(PRESETS):
-    # Prepares the graphics code while building, so the first start is quick.
-    # (Windows needs a Windows computer for that.)
-    options["shader_baker/enabled"] = platform != "Windows Desktop"
+    # Prepares the graphics code while building: 6 seconds to the first picture
+    # on Android instead of 40. Not on macOS, where it saves nothing and one
+    # piece fails to load, nor on Windows, which needs a Windows computer for it.
+    options["shader_baker/enabled"] = platform not in ("Windows Desktop", "macOS")
     head = {"name": name, "platform": platform, "runnable": name in ("macOS", "iOS", "Android", "Windows", "Linux"),
             "export_filter": "all_resources", "include_filter": "assets/fonts/*.txt", "exclude_filter": SKIP,
             "export_path": "build/" + path}

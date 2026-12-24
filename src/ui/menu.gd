@@ -150,8 +150,7 @@ func _title() -> void:
 	var column := _column(6)
 	column.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if _tall() else Control.SIZE_SHRINK_BEGIN
 	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER if not _tall() else Control.SIZE_FILL
-	if not _tall():
-		_root.add_theme_constant_override("margin_left", 70)
+	_root.add_theme_constant_override("margin_left", 30 if _tall() else 70)
 	if _tall():
 		var above := Control.new()
 		above.custom_minimum_size.y = _root.get_viewport_rect().size.y * 0.035

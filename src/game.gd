@@ -47,6 +47,8 @@ var _camera_goal := 0.0
 var _menu_pose := Transform3D.IDENTITY
 var _play_pose := Transform3D.IDENTITY
 var _clock := 0.0
+var _edges := []
+var _look_in := 0.0
 
 
 func _ready() -> void:
@@ -643,7 +645,11 @@ func _open_pause() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and menu:
 		if menu.is_open() and menu.is_first_screen():
-			get_tree().quit()
+			# As Android does it: step aside, and be there when called back.
+			if Engine.has_singleton("AndroidRuntime"):
+				Engine.get_singleton("AndroidRuntime").getActivity().moveTaskToBack(true)
+			else:
+				get_tree().quit()
 		else:
 			_go_back()
 
@@ -709,6 +715,7 @@ func _pause(seconds: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_watch_edges(delta)
 	_camera_blend = move_toward(_camera_blend, _camera_goal, delta / 1.7)
 	var t := smoothstep(0.0, 1.0, _camera_blend)
 	var sway := Vector3(sin(_clock * 0.17) * 0.35, sin(_clock * 0.13) * 0.10, 0) * (1.0 - t)
@@ -721,6 +728,19 @@ func _process(delta: float) -> void:
 	hud.shout_at = camera.unproject_position(Vector3(beside.x, 0, shells.area.end.y + 0.45))
 	# Beyond this range nothing casts a shadow, and the back wall needs one.
 	room.sun.directional_shadow_max_distance = lerpf(60.0, camera.position.length() + 5.0, t)
+
+
+## A phone reports the space around its camera a little after it has been
+## turned, and says nothing at all if it was turned while the game was away.
+func _watch_edges(delta: float) -> void:
+	_look_in -= delta
+	if _look_in > 0.0 or not OS.has_feature("mobile"):
+		return
+	_look_in = 0.4
+	var now := [DisplayServer.get_display_safe_area(), get_window().size]
+	if now != _edges:
+		_edges = now
+		_resized()
 
 
 func _tall() -> bool:
@@ -743,7 +763,9 @@ func _resized() -> void:
 	window.content_scale_size = Vector2i.ZERO
 	window.content_scale_factor = minf(window.size.x / base.x, window.size.y / base.y)
 	if OS.has_feature("mobile"):
-		var points := window.content_scale_factor / DisplayServer.screen_get_scale()
+		# Pixels in one point, the size that fingers are measured in.
+		var density := DisplayServer.screen_get_dpi() / 160.0 if OS.has_feature("android") else DisplayServer.screen_get_scale()
+		var points := window.content_scale_factor / density
 		Look.button_height = clampf(44.0 / points, 54.0, 70.0)
 		hud.fit_fingers()
 	var extent := 2.5 + 0.50

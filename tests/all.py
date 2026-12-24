@@ -5,6 +5,7 @@ import os, re, subprocess, sys, time
 import room_server
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 G = os.environ.get("GODOT", os.path.expanduser("~/Applications/Godot.app/Contents/MacOS/Godot"))
+PATIENCE = float(os.environ.get("PATIENCE", 1))  # for slow build machines
 room_server.start()
 fast = [G, "--headless", "--fixed-fps", "12", "--path", ROOT, "--script"]
 jobs = {
@@ -24,7 +25,7 @@ running = {name: subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess
 bad = 0
 for name, job in running.items():
     try:
-        out = job.communicate(timeout=max(1, 75 - (time.time() - began)))[0]
+        out = job.communicate(timeout=max(1, 75 * PATIENCE - (time.time() - began)))[0]
     except subprocess.TimeoutExpired:
         job.kill()
         out = job.communicate()[0] + "\nran out of time"

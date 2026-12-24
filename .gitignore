@@ -1,5 +1,6 @@
 .godot/
-build/
+/build/
+/android/
 .DS_Store
 export_credentials.cfg
 server/node_modules/

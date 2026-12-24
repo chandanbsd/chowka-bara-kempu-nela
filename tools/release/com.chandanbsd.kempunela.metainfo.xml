@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.chandanbsd.kempunela</id>
+  <name>Chowka Bara: Kempu Nela</name>
+  <summary>The cowrie-shell game of Karnataka</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <developer id="com.chandanbsd"><name>chandanbsd</name></developer>
+  <description>
+    <p>Chowka Bara is a race game from Karnataka, played with cowrie shells on a board chalked on the floor. Shake the shells, let go, and bring your four pieces around the rings to the centre before anyone else.</p>
+    <p>Play alone against the computer, together on one device, with friends on the same Wi-Fi, or online with a six-letter code. No accounts, no ads and no tracking. In English and Kannada.</p>
+  </description>
+  <launchable type="desktop-id">com.chandanbsd.kempunela.desktop</launchable>
+  <url type="homepage">https://github.com/chandanbsd/chowka-bara-kempu-nela</url>
+  <url type="bugtracker">https://github.com/chandanbsd/chowka-bara-kempu-nela/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/chandanbsd/chowka-bara-kempu-nela/main/store-assets/linux/screenshots/01-board.jpg</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+</component>

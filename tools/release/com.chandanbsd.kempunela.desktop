@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Chowka Bara: Kempu Nela
+Name[kn]=ಚೌಕಾಬಾರ: ಕೆಂಪು ನೆಲ
+Comment=The cowrie-shell game of Karnataka
+Comment[kn]=ಕರ್ನಾಟಕದ ಕವಡೆ ಆಟ
+Exec=ChowkaBara
+Icon=com.chandanbsd.kempunela
+Categories=Game;BoardGame;
+Keywords=chowka bara;chowkabara;cowrie;kavade;board game;
+Terminal=false

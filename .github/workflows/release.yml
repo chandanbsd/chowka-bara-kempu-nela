@@ -1,0 +1,232 @@
+name: Release
+
+# Push a tag such as v0.1.0 to build the game for every platform and publish it
+# on the Releases page. Run it by hand to try the builds without publishing.
+# Signing is used when its secrets are set: see docs/RELEASING.md.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  # Everything is built on a Mac: it is the only one that can make Mac and
+  # iPhone apps, and it makes the others just as well.
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag and the game agree on the version
+        id: version
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but project.godot says $version."; exit 1
+          fi
+          grep -q "^## $version" CHANGELOG.md || { echo "::error::CHANGELOG.md has no part for $version."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir -p out build/mac build/ios build/android build/windows build/windows-arm build/linux build/linux-arm
+          touch build/.gdignore
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates
+          key: godot-templates-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/release/get_godot.sh') }}
+      - name: Get Godot and the Android tools
+        run: |
+          echo "GODOT=$(tools/release/get_godot.sh ~/godot templates)" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0' > /dev/null || true
+          ls "$ANDROID_HOME/build-tools"
+      - name: Android signing key
+        env:
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          key="$RUNNER_TEMP/android.keystore"
+          if [ -n "$ANDROID_KEYSTORE" ]; then
+            echo "$ANDROID_KEYSTORE" | base64 -d > "$key"
+          else
+            echo "::warning::No Android signing key is set, so this build has a throwaway one. It cannot update an installed copy."
+            PASSWORD=$(openssl rand -hex 16); ALIAS=throwaway
+            echo "::add-mask::$PASSWORD"
+            keytool -genkeypair -keystore "$key" -storepass "$PASSWORD" -alias "$ALIAS" -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Throwaway" 2>/dev/null
+          fi
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$key"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$ALIAS"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Import
+        run: '"$GODOT" --headless --path . --import'
+      - name: Windows and Linux
+        run: |
+          export_it() { "$GODOT" --headless --path . --export-release "$1" "$2" && test -s "$2"; }
+          export_it "Windows" build/windows/ChowkaBara.exe
+          export_it "Windows ARM" build/windows-arm/ChowkaBara.exe
+          export_it "Linux" build/linux/ChowkaBara.x86_64
+          export_it "Linux ARM" build/linux-arm/ChowkaBara.arm64
+          (cd build/windows && zip -q "$GITHUB_WORKSPACE/out/ChowkaBara-$VERSION-windows-x64.zip" ChowkaBara.exe)
+          (cd build/windows-arm && zip -q "$GITHUB_WORKSPACE/out/ChowkaBara-$VERSION-windows-arm64.zip" ChowkaBara.exe)
+      # With a window, not --headless: only then can Godot prepare the graphics
+      # code, without which the first start on a phone is slow.
+      - name: Android
+        run: |
+          "$GODOT" --rendering-method mobile --path . --export-release "Android" build/android/ChowkaBara.apk
+          test -s build/android/ChowkaBara.apk
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify build/android/ChowkaBara.apk
+          mv build/android/ChowkaBara.apk "out/ChowkaBara-$VERSION-android.apk"
+      - name: Android, for Google Play
+        run: |
+          "$GODOT" --rendering-method mobile --path . --install-android-build-template --export-release "Android Play" build/android/ChowkaBara.aab
+          test -s build/android/ChowkaBara.aab
+          mv build/android/ChowkaBara.aab "out/ChowkaBara-$VERSION-google-play.aab"
+      - name: iPhone and iPad
+        run: |
+          "$GODOT" --rendering-method mobile --path . --export-release "iOS" build/ios/ChowkaBara.ipa
+          tools/release/ios.sh build/ios "out/ChowkaBara-$VERSION-ios-unsigned.ipa"
+      - name: Mac signing certificate
+        if: env.MACOS_CERTIFICATE != ''
+        env:
+          PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          chain="$RUNNER_TEMP/signing.keychain-db" lock=$(openssl rand -hex 16)
+          security create-keychain -p "$lock" "$chain"
+          security set-keychain-settings -lut 3600 "$chain"
+          security unlock-keychain -p "$lock" "$chain"
+          echo "$MACOS_CERTIFICATE" | base64 -d > "$RUNNER_TEMP/mac.p12"
+          security import "$RUNNER_TEMP/mac.p12" -k "$chain" -P "$PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$lock" "$chain" > /dev/null
+          security list-keychains -d user -s "$chain" login.keychain-db
+          rm "$RUNNER_TEMP/mac.p12"
+          echo "MACOS_IDENTITY=$(security find-identity -v -p codesigning "$chain" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)" >> "$GITHUB_ENV"
+          if [ -n "$API_KEY" ]; then
+            echo "$API_KEY" > "$RUNNER_TEMP/apple.p8"
+            echo "APPLE_API_KEY_FILE=$RUNNER_TEMP/apple.p8" >> "$GITHUB_ENV"
+          fi
+      - name: Mac
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          "$GODOT" --headless --path . --export-release "macOS" build/mac/ChowkaBara.zip
+          tools/release/mac.sh build/mac/ChowkaBara.zip "out/ChowkaBara-$VERSION-macos.dmg"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: builds
+          path: out
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: |
+            build/linux
+            build/linux-arm
+
+  linux:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux
+          path: build
+      - name: Package
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy squashfs-tools desktop-file-utils appstream
+          desktop-file-validate tools/release/*.desktop
+          appstreamcli validate --no-net tools/release/*.metainfo.xml
+          tools/release/linux.sh x86_64 build/linux/ChowkaBara.x86_64 out "$VERSION"
+          tools/release/linux.sh arm64 build/linux-arm/ChowkaBara.arm64 out "$VERSION"
+      - name: It starts
+        run: timeout 60 "out/ChowkaBara-$VERSION-linux-x86_64.AppImage" --appimage-extract-and-run --headless --quit-after 120
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: builds-linux
+          path: out
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: builds
+      - name: It starts
+        shell: pwsh
+        run: |
+          Expand-Archive ChowkaBara-*-windows-x64.zip game
+          $game = Start-Process game/ChowkaBara.exe -ArgumentList '--headless','--quit-after','120' -PassThru
+          if (-not $game.WaitForExit(60000)) { $game.Kill(); throw 'The game did not close by itself.' }
+          if ($game.ExitCode -ne 0) { throw "The game ended with code $($game.ExitCode)." }
+          (Get-Item game/ChowkaBara.exe).VersionInfo | Format-List ProductName, ProductVersion, CompanyName
+
+  mac:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: builds
+      - name: It starts
+        run: |
+          hdiutil attach -quiet -nobrowse -mountpoint /tmp/disk ChowkaBara-*-macos.dmg
+          "/tmp/disk/Chowka Bara.app/Contents/MacOS/"* --headless --quit-after 120
+
+  publish:
+    needs: [checks, build, linux, windows, mac]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: builds*
+          merge-multiple: true
+          path: out
+      - name: Publish
+        run: |
+          awk -v v="$VERSION" '/^## /{on = ($2 == v)} on && !/^## /' CHANGELOG.md > notes.md
+          cat docs/release-notes-footer.md >> notes.md
+          (cd out && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          early=$(case "$VERSION" in 0.*) echo --prerelease ;; esac)
+          # shellcheck disable=SC2086
+          gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "Chowka Bara: Kempu Nela $VERSION" --notes-file notes.md $early

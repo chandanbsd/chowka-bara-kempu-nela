@@ -8,7 +8,7 @@ import room_server
 
 GODOT = os.environ.get("GODOT", os.path.expanduser("~/Applications/Godot.app/Contents/MacOS/Godot"))
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-LIMIT = 60
+LIMIT = 60 * float(os.environ.get("PATIENCE", 1))  # more for slow build machines
 room_server.start()
 GAMES = {
     "two people": [["make", "0404"], ["join", "x"]],
@@ -28,7 +28,7 @@ def godot(*args):
     return [GODOT, "--headless", "--fixed-fps", "12", "--path", HERE, *args]
 
 
-loads = subprocess.run(godot("--check-only", "--script", "res://tests/online_game.gd"), capture_output=True, text=True, timeout=30)
+loads = subprocess.run(godot("--check-only", "--script", "res://tests/online_game.gd"), capture_output=True, text=True, timeout=LIMIT / 2)
 if "ERROR" in loads.stdout + loads.stderr:
     sys.exit("\n".join(l for l in (loads.stdout + loads.stderr).splitlines() if "ERROR" in l or "at:" in l)[:1500])
 
