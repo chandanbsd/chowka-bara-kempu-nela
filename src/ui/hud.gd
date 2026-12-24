@@ -62,8 +62,9 @@ func _ready() -> void:
 	for state in ["normal", "hover", "pressed"]:
 		_menu.add_theme_stylebox_override(state, Look.box(Color(Look.DARK, 0.6 if state == "normal" else 0.9), 27, Color.TRANSPARENT, Vector2(6, 6)))
 	_menu.draw.connect(func() -> void:
-		for i in 3:
-			_menu.draw_line(Vector2(17, 19 + i * 8), Vector2(37, 19 + i * 8), Look.CREAM, 3.0, true))
+		var c := _menu.size / 2
+		for i in [-1, 0, 1]:
+			_menu.draw_line(c + Vector2(-10, i * 8), c + Vector2(10, i * 8), Look.CREAM, 3.0, true))
 	_menu.pressed.connect(menu_pressed.emit)
 	_menu.focus_mode = Control.FOCUS_NONE
 	_root.add_child(_menu)
@@ -85,8 +86,9 @@ func _build_talk() -> void:
 	for state in ["normal", "hover", "pressed"]:
 		_talk.add_theme_stylebox_override(state, _menu.get_theme_stylebox(state))
 	_talk.draw.connect(func() -> void:
-		_talk.draw_style_box(Look.box(Look.CREAM, 7, Color.TRANSPARENT, Vector2.ZERO), Rect2(15, 17, 24, 16))
-		_talk.draw_colored_polygon(PackedVector2Array([Vector2(20, 32), Vector2(28, 32), Vector2(20, 39)]), Look.CREAM))
+		var c := _talk.size / 2
+		_talk.draw_style_box(Look.box(Look.CREAM, 7, Color.TRANSPARENT, Vector2.ZERO), Rect2(c + Vector2(-12, -10), Vector2(24, 16)))
+		_talk.draw_colored_polygon(PackedVector2Array([c + Vector2(-7, 5), c + Vector2(1, 5), c + Vector2(-7, 12)]), Look.CREAM))
 	_talk.pressed.connect(func() -> void: _phrases.visible = not _phrases.visible)
 	_talk.visible = false
 	_root.add_child(_talk)
@@ -109,7 +111,7 @@ func set_online(online: bool) -> void:
 	for i in 6:
 		var button := Button.new()
 		button.text = Words.say("phrase_%d" % i)
-		button.custom_minimum_size = Vector2(140, 50)
+		button.custom_minimum_size = Vector2(140, Look.button_height - 4)
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(func() -> void:
 			_phrases.visible = false
@@ -154,7 +156,7 @@ func show_values(values: Array, usable: Array, chosen: int, pair_choice := false
 	for value: int in values:
 		var chip := Button.new()
 		chip.text = Words.number(value)
-		chip.custom_minimum_size = Vector2(62, 62)
+		chip.custom_minimum_size = Vector2.ONE * maxf(62.0, Look.button_height)
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.add_theme_font_override("font", Look.font(800))
 		chip.add_theme_font_size_override("font_size", 32)
@@ -202,6 +204,18 @@ func shout(words: String, size := 92, tint := Look.CREAM, hold := 0.55, in_middl
 	_shout_tween.tween_property(_shout, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_shout_tween.chain().tween_interval(hold)
 	_shout_tween.chain().tween_property(_shout, "modulate:a", 0.0, 0.30)
+
+
+## The round buttons, as large as a finger needs.
+func fit_fingers() -> void:
+	var size := Look.button_height
+	for button: Button in [_menu, _talk]:
+		button.custom_minimum_size = Vector2(size, size)
+		button.reset_size()
+		for state in ["normal", "hover", "pressed"]:
+			(button.get_theme_stylebox(state) as StyleBoxFlat).set_corner_radius_all(int(size / 2))
+	_talk.position.x = 30 + size
+	_phrases.position.y = 30 + size
 
 
 func set_safe_margins(margins: Vector4) -> void:

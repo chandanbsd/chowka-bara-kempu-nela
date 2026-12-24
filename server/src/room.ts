@@ -231,12 +231,25 @@ export class Room extends DurableObject<Env> {
     this.tellSeats();
   }
 
-  /** A fresh game in the same room, once every person in it has asked. */
+  /**
+   * A fresh game in the same room, once every person in it has asked. Asking a
+   * second time means going on without those who have left.
+   */
   private async playAgain(seat: number): Promise<void> {
     const table = this.table!;
     if (!table.started || this.length === 0) return;
-    if (!table.again.includes(seat)) table.again.push(seat);
-    const everyone = table.seats.every((s, i) => s.kind !== PERSON || s.standIn || table.again.includes(i));
+    const insists = table.again.includes(seat);
+    if (!insists) table.again.push(seat);
+    let missing = [0, 1, 2, 3].filter((i) => {
+      const s = table.seats[i];
+      return s.kind === PERSON && !s.standIn && !table.again.includes(i);
+    });
+    const here = this.present();
+    if (insists && !missing.some((i) => here.has(i))) {
+      for (const i of missing) table.seats[i].standIn = true;
+      missing = [];
+    }
+    const everyone = missing.length === 0;
     if (everyone) {
       table.again = [];
       this.ctx.storage.sql.exec("DELETE FROM log");

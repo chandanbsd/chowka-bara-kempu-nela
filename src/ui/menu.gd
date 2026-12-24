@@ -29,6 +29,9 @@ var trouble := ""
 var _mode := "alone"
 var _typed := ""
 var _connecting := false
+## The box for a friend's code, while it is on screen.
+var _field: LineEdit
+var _margins := Vector4.ZERO
 var _root := MarginContainer.new()
 var _screen := "title"
 ## Where the pages about the game were opened from.
@@ -47,10 +50,28 @@ func _ready() -> void:
 
 
 func set_safe_margins(margins: Vector4) -> void:
+	_margins = margins
 	_root.offset_left = margins.x
-	_root.offset_top = margins.y
 	_root.offset_right = -margins.z
-	_root.offset_bottom = -margins.w
+	_lift(0.0)
+
+
+func _lift(by: float) -> void:
+	_root.offset_top = _margins.y - by
+	_root.offset_bottom = -_margins.w - by
+
+
+## Keeps the box being typed in above the phone's keyboard.
+func _process(_delta: float) -> void:
+	var lift := 0.0
+	if is_instance_valid(_field) and _field.is_inside_tree() and _field.has_focus():
+		var view := _root.get_viewport_rect().size.y
+		var keyboard := DisplayServer.virtual_keyboard_get_height() * view / get_window().size.y
+		if keyboard > 0.0:
+			var bottom := _field.get_global_rect().end.y + _margins.y - _root.offset_top
+			lift = maxf(0.0, bottom + 18.0 - (view - keyboard))
+	if not is_equal_approx(_margins.y - _root.offset_top, lift):
+		_lift(lift)
 
 
 func open(screen: String, winner := -1) -> void:
@@ -222,7 +243,7 @@ func _players() -> void:
 		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		if _with_friends() and seat == 0:
 			var me := _label(row, Words.say("you"), 23, HORIZONTAL_ALIGNMENT_CENTER)
-			me.custom_minimum_size = Vector2(widest + 104, 54)
+			me.custom_minimum_size = Vector2(widest + 2 * arrow_width() + 16, Look.button_height)
 			me.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			continue
 		var kind: String = SEAT_CHOICES[seats[seat]]
@@ -257,9 +278,13 @@ func _players() -> void:
 	start.modulate.a = 1.0 if ready else 0.45
 
 
+func arrow_width() -> float:
+	return minf(Look.button_height - 10.0, 56.0)
+
+
 func _arrow(row: Node, step: int, change: Callable) -> void:
 	var arrow := _button(row, "", change.bind(step))
-	arrow.custom_minimum_size.x = 44
+	arrow.custom_minimum_size.x = arrow_width()
 	arrow.draw.connect(func() -> void:
 		var c := arrow.size / 2
 		arrow.draw_polyline(PackedVector2Array([c + Vector2(-4 * step, -9), c + Vector2(5 * step, 0), c + Vector2(-4 * step, 9)]), Look.CREAM, 3.0, true))
@@ -299,7 +324,7 @@ func _online() -> void:
 	field.text = _typed
 	field.max_length = 6
 	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	field.custom_minimum_size.y = 58
+	field.custom_minimum_size.y = Look.button_height + 4
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_DEFAULT
 	field.add_theme_font_size_override("font_size", 26)
@@ -308,6 +333,7 @@ func _online() -> void:
 	field.add_theme_color_override("font_color", Look.CREAM)
 	field.add_theme_color_override("font_placeholder_color", Color(Look.CREAM, 0.55))
 	row.add_child(field)
+	_field = field
 	var go := func() -> void:
 		if _typed.length() == 6:
 			_wait_online()
@@ -354,23 +380,7 @@ func _lobby() -> void:
 	var column := _panel(580)
 	column.add_theme_constant_override("separation", 8)
 	_label(column, Words.say("wifi_code" if room.nearby else "room_code"), 21, HORIZONTAL_ALIGNMENT_CENTER)
-	var top := HBoxContainer.new()
-	top.alignment = BoxContainer.ALIGNMENT_CENTER
-	top.add_theme_constant_override("separation", 22)
-	column.add_child(top)
-	var code := _label(top, " ".join(room.code.split("")), 50)
-	code.add_theme_font_override("font", Look.font(800))
-	code.add_theme_color_override("font_color", Look.TURMERIC)
-	var copy := _button(top, Words.say("copy"), Callable())
-	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	copy.pressed.connect(func() -> void:
-		DisplayServer.clipboard_set(room.code)
-		copy.text = Words.say("copied"))
-	if room.own_codes.size() > 1:
-		# On more than one network, only one of the codes leads friends here.
-		_button(column, Words.say("another_code"), func() -> void:
-			room.code = room.own_codes[(room.own_codes.find(room.code) + 1) % room.own_codes.size()]
-			refresh())
+	_code(column)
 	var free := false
 	for seat in 4:
 		var who: Dictionary = room.seats[seat]
@@ -403,6 +413,27 @@ func _lobby() -> void:
 		_button(foot, Words.say("start_now"), start_now_requested.emit)
 
 
+## The code to pass on, and a way to try another when the device is on several
+## networks, since only one of the codes leads friends here.
+func _code(column: Node) -> void:
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 22)
+	column.add_child(top)
+	var code := _label(top, " ".join(room.code.split("")), 50)
+	code.add_theme_font_override("font", Look.font(800))
+	code.add_theme_color_override("font_color", Look.TURMERIC)
+	var copy := _button(top, Words.say("copy"), Callable())
+	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	copy.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(room.code)
+		copy.text = Words.say("copied"))
+	if room.own_codes.size() > 1:
+		_button(column, Words.say("another_code"), func() -> void:
+			room.code = room.own_codes[(room.own_codes.find(room.code) + 1) % room.own_codes.size()]
+			refresh())
+
+
 func _rules() -> void:
 	var column := _panel(620)
 	_heading(column, Words.say("rules"))
@@ -426,13 +457,17 @@ func _rules() -> void:
 
 
 func _pause() -> void:
-	var column := _panel(420)
+	var column := _panel(420 if _tall() else 580)
 	_heading(column, Words.say("title"))
 	Look.primary(_button(column, Words.say("resume"), resume_requested.emit))
 	var row := _foot(column)
 	_language_button(row)
 	_sound_button(row)
-	_help_button(column)
+	_help_button(column if _tall() else row)
+	if room and room.own_codes:
+		# It may have changed since the game began, and friends need it to return.
+		_label(column, Words.say("wifi_code"), 19, HORIZONTAL_ALIGNMENT_CENTER).modulate.a = 0.75
+		_code(column)
 	if room:
 		_button(column, Words.say("leave_for_now"), leave_requested.emit)
 		var kept := _label(column, Words.say("come_back_host" if room.own_codes else "come_back_wifi" if room.nearby else "come_back"), 18, HORIZONTAL_ALIGNMENT_CENTER)
@@ -512,7 +547,14 @@ func _win() -> void:
 	line.add_theme_font_override("font", Look.font(800))
 	line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var asked := room != null and room.seat in room.again
-	var again := _button(column, Words.say("asked_again" if asked else "play_again"), again_requested.emit if room else start_requested.emit)
+	var words := "asked_again" if asked else "play_again"
+	if asked:
+		var missing := range(4).filter(func(i: int) -> bool:
+			return room.seats[i].kind == 0 and not room.seats[i].stand_in and i not in room.again)
+		if not missing.is_empty() and not missing.any(func(i: int) -> bool: return room.seats[i].here):
+			asked = false
+			words = "without_away"
+	var again := _button(column, Words.say(words), again_requested.emit if room else start_requested.emit)
 	Look.primary(again)
 	again.disabled = asked
 	_button(column, Words.say("leave"), leave_requested.emit)
@@ -580,7 +622,7 @@ func _label(parent: Node, words: String, size: int, align := HORIZONTAL_ALIGNMEN
 func _button(parent: Node, words: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = words
-	button.custom_minimum_size.y = 54
+	button.custom_minimum_size.y = Look.button_height
 	if action.is_valid():
 		button.pressed.connect(action)
 	parent.add_child(button)

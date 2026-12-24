@@ -174,12 +174,21 @@ sealed partial class Room
         TellSeats();
     }
 
-    /// <summary>A fresh game in the same room, once every person in it has asked.</summary>
+    /// <summary>
+    /// A fresh game in the same room, once every person in it has asked. Asking
+    /// a second time means going on without those who have left.
+    /// </summary>
     private void PlayAgain(int seat)
     {
         if (!_table!.Started || _length == 0) return;
-        _table.Again.Add(seat);
-        var everyone = !_table.Seats.Where((s, i) => s.Kind == Table.Person && !s.StandIn && !_table.Again.Contains(i)).Any();
+        var insists = !_table.Again.Add(seat);
+        var missing = Enumerable.Range(0, 4).Where(i => _table.Seats[i] is { Kind: Table.Person, StandIn: false } && !_table.Again.Contains(i)).ToList();
+        if (insists && !missing.Any(i => _here.Any(c => c.Seat == i)))
+        {
+            foreach (var i in missing) _table.Seats[i].StandIn = true;
+            missing.Clear();
+        }
+        var everyone = missing.Count == 0;
         if (everyone) _table.Again.Clear();
         _store.Save(Code, _table, Keep, clearLog: everyone);
         if (everyone) _length = 0;

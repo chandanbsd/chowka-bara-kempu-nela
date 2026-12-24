@@ -91,7 +91,7 @@ func _ready() -> void:
 	menu.room_left.connect(_leave_room)
 	hud.phrase_chosen.connect(func(phrase: int) -> void: online.say(phrase))
 	hud.stand_in_pressed.connect(func() -> void: online.stand_in(state.turn))
-	hud.menu_pressed.connect(func() -> void: menu.open("pause"))
+	hud.menu_pressed.connect(_open_pause)
 	hud.value_chosen.connect(_choose_value)
 	hud.pair_toggled.connect(func(on: bool) -> void:
 		_together = on
@@ -239,9 +239,7 @@ func _open_room() -> OnlineRoom:
 ## Opens a room on this device and takes a seat in it.
 func _host_nearby(old_one: bool) -> void:
 	var joining := _open_room()
-	var codes: Array[String] = []
-	for address in WifiCode.own_addresses():
-		codes.append(WifiCode.from_address(address))
+	var codes := WifiCode.own_codes()
 	if codes.is_empty():
 		joining.nearby = true
 		_room_failed("no_wifi")
@@ -632,7 +630,14 @@ func _go_back() -> void:
 	if menu.is_open():
 		menu.go_back()
 	elif _in_game:
-		menu.open("pause")
+		_open_pause()
+
+
+func _open_pause() -> void:
+	if shells.mode == Shells.Mode.HELD and _may_throw:
+		# Letting go would go unnoticed behind the menu.
+		shells.lie_down()
+	menu.open("pause")
 
 
 func _notification(what: int) -> void:
@@ -737,6 +742,10 @@ func _resized() -> void:
 	var base := Vector2(640, 1000) if tall else Vector2(1060, 680)
 	window.content_scale_size = Vector2i.ZERO
 	window.content_scale_factor = minf(window.size.x / base.x, window.size.y / base.y)
+	if OS.has_feature("mobile"):
+		var points := window.content_scale_factor / DisplayServer.screen_get_scale()
+		Look.button_height = clampf(44.0 / points, 54.0, 70.0)
+		hud.fit_fingers()
 	var extent := 2.5 + 0.50
 	var view: Rect2
 	if tall:

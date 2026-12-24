@@ -65,6 +65,13 @@ static func own_addresses() -> Array[String]:
 	return pick_addresses(IP.get_local_interfaces())
 
 
+static func own_codes() -> Array[String]:
+	var codes: Array[String] = []
+	for address in own_addresses():
+		codes.append(from_address(address))
+	return codes
+
+
 static func pick_addresses(interfaces: Array) -> Array[String]:
 	var found: Array = []
 	for card in interfaces:

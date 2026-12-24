@@ -40,7 +40,10 @@ func _run() -> void:
 	Settings.folder = "user://check_%d_" % OS.get_process_id()
 	OS.set_environment("KEMPU_NELA_WIFI_PORT", str(29000 + OS.get_process_id() % 900))
 	_codes()
+	_kept_secret()
 	await _rules_of_the_room()
+	await _long_game()
+	await _again_without_someone()
 	await _explained()
 	WifiRoom.forget_saved()
 	for file in ["settings.json", "game.json"]:
@@ -83,6 +86,67 @@ func _codes() -> void:
 		{"name": "bridge100", "friendly": "bridge100", "addresses": ["172.20.10.1"]},
 		{"name": "en0", "friendly": "en0", "addresses": ["fe80::1", "192.168.1.20"]}])
 	_check(picked.slice(0, 2) == ["192.168.1.20", "172.20.10.1"] and "10.44.0.9" not in picked, "Wi-Fi first, then a hotspot, never mobile data (%s)" % [picked])
+
+
+## A phone may close the game at any moment, so the secret that gives a seat
+## back has to be on disk before it is first used.
+func _kept_secret() -> void:
+	var first := Settings.new()
+	first.load_file()
+	var second := Settings.new()
+	second.load_file()
+	_check(first.wifi_token.length() == 40 and first.wifi_token == second.wifi_token, "this device's secret survives a restart")
+
+
+## Coming back to the longest game a room allows.
+func _long_game() -> void:
+	var kinds: Array[int] = [0, 4, 0, 4]
+	room = WifiRoom.new()
+	root.add_child(room)
+	room.open(RulesConfig.new(), kinds)
+	for n in 5990:
+		room._table.log.append({"n": float(n), "t": "move", "seat": 2.0, "piece": 3.0, "value": 4.0, "pair": false})
+	var host := OnlineRoom.new()
+	root.add_child(host)
+	host.join_own(room, ["BBBBBB"])
+	var until := Time.get_ticks_msec() + 4000
+	while host.seat < 0 and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(host.entries.size() == 5990, "a very long game can be joined again (%d of 5990)" % host.entries.size())
+	host.hang_up()
+	await room.shut()
+	WifiRoom.forget_saved()
+
+
+## A friend who has left must not stop the others from playing on.
+func _again_without_someone() -> void:
+	var kinds: Array[int] = [0, 0, 0, 4]
+	room = WifiRoom.new()
+	root.add_child(room)
+	room.open(RulesConfig.new(), kinds)
+	var host := await _raw(room.token(), true)
+	var friend := await _raw()
+	var gone := await _raw()
+	await _next(host, "start")
+	host.send({"t": "throw", "n": 0, "seat": 0})
+	await _next(friend, "act")
+	host.inbox.clear()
+	friend.inbox.clear()
+	gone.socket.close()
+	await _next(host, "seats", 2.0, func(m): return not m.seats[2].here)
+	host.send({"t": "again"})
+	host.send({"t": "again"})
+	_check((await _next(friend, "start", 0.3)).is_empty(), "not before everyone present has asked")
+	friend.send({"t": "again"})
+	_check((await _next(host, "start", 0.3)).is_empty(), "and the one away gets a moment to return")
+	friend.send({"t": "again"})
+	_check(not (await _next(host, "start")).is_empty(), "asking once more starts without them")
+	host.inbox.clear()
+	var back := await _raw(gone.token)
+	_check(not (await _next(back, "welcome")).seats[2].stand_in, "and they can still come back")
+	raws.clear()
+	await room.shut()
+	WifiRoom.forget_saved()
 
 
 func _rules_of_the_room() -> void:

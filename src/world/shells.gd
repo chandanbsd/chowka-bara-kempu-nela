@@ -18,6 +18,8 @@ var _flip: Array[bool] = []
 var _time := 0.0
 var _heard := 0
 var _rattle := 0.0
+## How far the floor patch has moved since the throw, if the phone was turned.
+var _shift := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -48,6 +50,8 @@ func set_area(to: Rect2) -> void:
 	if mode == Mode.RESTING:
 		for shell in _shells:
 			shell.position += Vector3(shift.x, 0, shift.y)
+	elif mode == Mode.FLYING:
+		_shift += Vector3(shift.x, 0, shift.y)
 
 
 func lie_down() -> void:
@@ -88,6 +92,7 @@ func let_go(mouths_up: int) -> void:
 		var want_dome := k >= mouths_up
 		_flip[order[k]] = _sim.lands_dome_up(order[k]) != want_dome
 	_time = 0.0
+	_shift = Vector3.ZERO
 	_heard = 0
 	mode = Mode.FLYING
 
@@ -139,6 +144,7 @@ func _fly(delta: float) -> void:
 		var pose := _sim.pose(i, _time)
 		if _flip[i]:
 			pose.basis *= Basis(Vector3.RIGHT, turn)
+		pose.origin += _shift
 		_place(i, pose)
 	if _time >= _sim.duration:
 		mode = Mode.RESTING

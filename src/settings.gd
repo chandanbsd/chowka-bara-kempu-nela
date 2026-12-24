@@ -44,11 +44,13 @@ func load_file() -> void:
 	saved = data.get("rooms", [])
 	if saved is Array:
 		rooms = saved.filter(func(r): return r is Dictionary and r.get("code") is String and r.get("token") is String)
+	if data.get("rules") is Dictionary:
+		rules = RulesConfig.from_dict(data["rules"])
 	wifi_token = str(data.get("wifi_token", ""))
 	if wifi_token.length() != 40 or not wifi_token.is_valid_hex_number():
 		wifi_token = WifiRoom.new_token()
-	if data.get("rules") is Dictionary:
-		rules = RulesConfig.from_dict(data["rules"])
+		# At once: whoever loses this loses their seat.
+		save_file()
 
 
 func save_file() -> void:

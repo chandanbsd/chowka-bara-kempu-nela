@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the menus and the same-Wi-Fi screens. Needs no server.
-##   godot --path . --resolution 1600x1000 --script tests/menu_shots.gd -- <folder> [kn]
+##   godot --path . --resolution 1600x1000 --script tests/menu_shots.gd -- <folder> [kn] [phone]
 
 var game: Game
 var folder := ""
@@ -15,6 +15,8 @@ func _run() -> void:
 	folder = args[0]
 	Settings.folder = "user://check_%d_" % OS.get_process_id()
 	OS.set_environment("KEMPU_NELA_WIFI_PORT", str(29000 + OS.get_process_id() % 900))
+	if "phone" in args:
+		Look.button_height = 70.0
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	Words.language = "kn" if "kn" in args else "en"
@@ -38,7 +40,14 @@ func _run() -> void:
 	game.menu.refresh()
 	await create_timer(0.3).timeout
 	await _shot("c_lobby")
-	game._leave_room()
+	game.online.start_now()
+	await create_timer(1.6).timeout
+	game.hud.fit_fingers()
+	await _shot("c_game")
+	game.menu.open("pause")
+	await create_timer(0.2).timeout
+	await _shot("c_pause")
+	game._leave()
 	game.menu.trouble = "error_wifi_unreachable"
 	game.menu.open("wifi")
 	await create_timer(0.2).timeout

@@ -8,6 +8,10 @@ const DARK := Color(0.105, 0.032, 0.022, 0.88)
 const TURMERIC := Color(1.0, 0.78, 0.28)
 const CHALK := Color(0.95, 0.93, 0.87)
 
+## How tall buttons are, in the menu's own units. Phones get taller ones, since
+## a finger needs about 44 points.
+static var button_height := 54.0
+
 static var _fonts := {}
 
 

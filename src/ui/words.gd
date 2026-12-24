@@ -42,6 +42,7 @@ const TEXT := {
 	"come_back_wifi": ["Your seat is kept. Join again with the host's code.", "ನಿಮ್ಮ ಜಾಗ ಹಾಗೇ ಇರುತ್ತದೆ. ಅದೇ ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೇರಿ."],
 	"come_back_host": ["The game stops for everyone until you open it again.", "ನೀವು ಮತ್ತೆ ತೆರೆಯುವವರೆಗೂ ಎಲ್ಲರ ಆಟವೂ ನಿಲ್ಲುತ್ತದೆ."],
 	"asked_again": ["Waiting for the others", "ಉಳಿದವರಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ"],
+	"without_away": ["Play without those who left", "ಹೋದವರನ್ನು ಬಿಟ್ಟು ಆಡೋಣ"],
 	"error_unreachable": ["Can't reach the game server. Check your internet and try again.", "ಸರ್ವರ್ ಸಿಗುತ್ತಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."],
 	"error_wifi_unreachable": ["Can't find that game. Check the code, that you share the same Wi-Fi, and that the game may use your local network.", "ಆ ಆಟ ಸಿಗುತ್ತಿಲ್ಲ. ಕೋಡ್ ನೋಡಿ, ಒಂದೇ ವೈ-ಫೈನಲ್ಲಿ ಇದ್ದೀರಾ ಮತ್ತು ಲೋಕಲ್ ನೆಟ್‌ವರ್ಕ್ ಅನುಮತಿ ಇದೆಯೇ ನೋಡಿ."],
 	"error_no_wifi": ["This device isn't on a Wi-Fi network. Connect to one, or turn on a hotspot.", "ಈ ಸಾಧನ ವೈ-ಫೈನಲ್ಲಿ ಇಲ್ಲ. ವೈ-ಫೈಗೆ ಸೇರಿಸಿ ಅಥವಾ ಹಾಟ್‌ಸ್ಪಾಟ್ ಆನ್ ಮಾಡಿ."],

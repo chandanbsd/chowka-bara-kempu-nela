@@ -231,6 +231,25 @@ const tests = {
     assert.equal((await devices[1].next("act")).entry.n, 0);
     devices.forEach((d) => d.close());
   },
+  async "someone who has left does not stop the others playing again"() {
+    const { devices, seated } = await table([0, 0, 0, 4]);
+    await devices[1].next("start");
+    devices[0].send({ t: "throw", n: 0, seat: 0 });
+    await devices[1].next("act");
+    devices[2].close();
+    await devices[0].next("seats", (m) => !m.seats[2].here);
+    devices[0].send({ t: "again" });
+    devices[0].send({ t: "again" });
+    assert.ok(await devices[1].quiet("start"), "not before everyone present has asked");
+    devices[1].send({ t: "again" });
+    await devices[1].next("seats", (m) => m.again.length === 2);
+    assert.ok(await devices[1].quiet("start"), "the one away gets a moment to return");
+    devices[1].send({ t: "again" });
+    await devices[1].next("start");
+    const back = new Device(seated[0].code);
+    assert.equal((await back.join(seated[2].token)).seats[2].stand_in, false);
+    [devices[0], devices[1], back].forEach((d) => d.close());
+  },
   async "phrases reach everyone, and only the known ones"() {
     const { devices } = await table([0, 4, 0, 4]);
     devices[0].send({ t: "say", phrase: 3 });

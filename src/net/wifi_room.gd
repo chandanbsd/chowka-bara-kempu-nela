@@ -286,17 +286,22 @@ func _stand_in(message: Dictionary) -> void:
 	_tell_seats()
 
 
+## A fresh game in the same room, once every person in it has asked. Asking a
+## second time means going on without those who have left.
 func _play_again(seat: int) -> void:
 	if not _table.started or _table.log.is_empty():
 		return
-	if seat not in _table.again:
+	var insists: bool = seat in _table.again
+	if not insists:
 		_table.again.append(seat)
 		_table.again.sort()
-	var everyone := true
-	for i in 4:
-		var s: Dictionary = _table.seats[i]
-		if s.kind == PERSON and not s.stand_in and i not in _table.again:
-			everyone = false
+	var missing := range(4).filter(func(i: int) -> bool:
+		return _table.seats[i].kind == PERSON and not _table.seats[i].stand_in and i not in _table.again)
+	if insists and not missing.any(_is_here):
+		for i: int in missing:
+			_table.seats[i].stand_in = true
+		missing = []
+	var everyone := missing.is_empty()
 	if everyone:
 		_table.again = []
 		_table.log = []

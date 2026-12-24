@@ -36,6 +36,7 @@ var own_codes: Array[String] = []
 
 var _base := server()
 var _trying_for := 0.0
+var _look_again_in := 3.0
 var _socket: WebSocketPeer
 var _returning := false
 var _seated := false
@@ -99,6 +100,16 @@ func join_own(room: WifiRoom, codes: Array[String]) -> void:
 	_returning = true
 	_base = "http://127.0.0.1:%d" % room.port
 	_connect()
+
+
+## This device may have moved to another network since the room opened.
+func _refresh_codes(now: Array[String]) -> void:
+	if now.is_empty() or now == own_codes:
+		return
+	own_codes = now
+	if code not in now:
+		code = now[0]
+	seats_changed.emit()
 
 
 static func _wifi_port() -> int:
@@ -166,6 +177,8 @@ func computer_level(at: int) -> ComputerPlayer.Level:
 func _connect() -> void:
 	_socket = WebSocketPeer.new()
 	_socket.handshake_headers = []
+	# The whole list of a long game comes in one message.
+	_socket.inbound_buffer_size = 1 << 20
 	_since_heard = 0.0
 	_since_ping = 0.0
 	_closing_for = 0.0
@@ -189,6 +202,11 @@ func _process(delta: float) -> void:
 			_socket.poll()
 		return
 	_trying_for = 0.0 if on_line else _trying_for + delta
+	if not own_codes.is_empty():
+		_look_again_in -= delta
+		if _look_again_in < 0.0:
+			_look_again_in = 3.0
+			_refresh_codes(WifiCode.own_codes())
 	if _retry_in >= 0.0:
 		_retry_in -= delta
 		if _retry_in < 0.0:
