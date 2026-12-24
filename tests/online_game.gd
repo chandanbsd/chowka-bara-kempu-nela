@@ -43,17 +43,17 @@ func _run() -> void:
 	if making:
 		for i in 4:
 			game.settings.online_seats[i] = args[2][i].to_int()
-		if _wifi:
-			game.menu.host_requested.emit(false)
-		else:
-			game.menu.room_requested.emit()
-		await _until(func(): return game.online != null and game.online.seat >= 0, "making a room")
+		await _keep_trying(func():
+			if _wifi:
+				game.menu.host_requested.emit(false)
+			else:
+				game.menu.room_requested.emit(), "making a room")
 		var file := FileAccess.open(args[1], FileAccess.WRITE)
 		file.store_string(game.online.code)
 		file.close()
 	else:
 		await _until(func(): return FileAccess.file_exists(args[1]) and FileAccess.get_file_as_string(args[1]).length() == 6, "a code to join")
-		_join()
+		await _keep_trying(_join, "joining")
 	await _until(func(): return game._in_game, "the game to start")
 	game.online.said.connect(func(_seat, _phrase): _phrases += 1)
 	await _play_to_the_end("drops" in args, "vanish" in args)
@@ -74,6 +74,19 @@ func _run() -> void:
 	for file in ["settings.json", "game.json", "wifi.json"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.folder + file))
 	quit(1 if problems else 0)
+
+
+## This check runs the game's clock many times too fast, so that a whole game
+## takes seconds. The 12 seconds the game waits for a server then pass in less
+## than half a real one, which a busy computer can miss. A person would press
+## the button again, and so does this.
+func _keep_trying(press: Callable, what: String) -> void:
+	press.call()
+	await _until(func():
+		if game.online == null and game.menu.trouble in ["error_unreachable", "error_wifi_unreachable"]:
+			game.menu.trouble = ""
+			press.call()
+		return game.online != null and game.online.seat >= 0, what)
 
 
 func _join() -> void:
