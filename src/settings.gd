@@ -7,6 +7,9 @@ static var folder := "user://"
 
 var language := ""
 var sound := true
+## Where the game is played, one of Place.ALL. Only for this device: friends in
+## the same game each see the place they chose.
+var place := "kempu_nela"
 ## One entry per seat: 0 person, 1-3 computer levels, 4 nobody.
 var seats: Array[int] = [0, 4, 2, 4]
 var rules := RulesConfig.new()
@@ -33,6 +36,8 @@ func load_file() -> void:
 	if language not in ["en", "kn"]:
 		language = "kn" if OS.get_locale_language() == "kn" else "en"
 	sound = bool(data.get("sound", true))
+	if data.get("place", "") in Place.ALL:
+		place = data["place"]
 	var saved: Variant = data.get("seats", [])
 	if saved is Array and saved.size() == 4:
 		for i in 4:
@@ -54,7 +59,7 @@ func load_file() -> void:
 
 
 func save_file() -> void:
-	_write("settings.json", {"language": language, "sound": sound, "seats": seats, "rules": rules.to_dict(), "online_seats": online_seats, "rooms": rooms, "wifi_token": wifi_token})
+	_write("settings.json", {"language": language, "sound": sound, "place": place, "seats": seats, "rules": rules.to_dict(), "online_seats": online_seats, "rooms": rooms, "wifi_token": wifi_token})
 
 
 func remember_room(code: String, token: String) -> void:

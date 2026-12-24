@@ -2,6 +2,8 @@ class_name RulesConfig
 extends RefCounted
 ## House rules. The defaults are the ones the game ships with.
 
+## 5, or 7 for the bigger board: six shells and six pieces each, three rings to
+## walk, and games about three times as long.
 var board_size := 5
 ## Pieces wait off the board until a chowka or bara brings them in.
 var entry_needs_bonus := false

@@ -2,6 +2,7 @@ shader_type sky;
 // What the glossy things reflect: a dim lime-washed room, a bright barred
 // window on the sunny side and an open door to the courtyard behind you.
 uniform vec3 window_dir = vec3(-0.62, 0.50, -0.60);
+uniform float window_light = 1.0;
 
 float box(vec2 p, vec2 b, float soft) {
 	vec2 d = abs(p) - b;
@@ -23,7 +24,7 @@ void sky() {
 		float pane = box(p, vec2(0.46, 0.36), 0.015);
 		float bars = smoothstep(0.012, 0.022, abs(fract(p.x * 5.4 + 0.5) - 0.5) / 5.4);
 		bars *= smoothstep(0.014, 0.024, abs(p.y));
-		col += vec3(7.0, 5.7, 4.0) * pane * bars;
+		col += vec3(7.0, 5.7, 4.0) * pane * bars * window_light;
 		col += vec3(0.13, 0.09, 0.05) * exp(-dot(p, p) * 1.6);
 	}
 	vec3 dn = normalize(vec3(0.55, 0.22, 0.80));

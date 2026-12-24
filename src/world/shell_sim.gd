@@ -34,7 +34,8 @@ var _inverse_inertia := Vector3.ZERO
 ## flat, clear of the others and inside the throwing area.
 static func throw(starts: Array[Transform3D], area: Rect2, rng: RandomNumberGenerator) -> ShellSim:
 	var sim: ShellSim
-	for attempt in 8:
+	# With more shells, fewer tumbles end well.
+	for attempt in 8 if starts.size() < 5 else 14:
 		sim = ShellSim.new()
 		if sim._run(starts, area, rng):
 			return sim

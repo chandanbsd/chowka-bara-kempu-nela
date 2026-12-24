@@ -152,7 +152,7 @@ func _render(with_shell: bool, with_floor: bool) -> Image:
 		room.environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		room.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 		room.environment.volumetric_fog_enabled = false
-		for part in room.get_children():
+		for part in room.place.get_children():
 			if part is MeshInstance3D or part is GPUParticles3D or part is CPUParticles3D:
 				part.visible = false
 	if with_shell:

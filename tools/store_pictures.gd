@@ -132,7 +132,7 @@ func _throw() -> void:
 	await game.shells.landed
 	game.hud.hint(Words.say("again"))
 	game.hud.show_values([4], [], 0)
-	game.hud.shout(Words.say("value_4"), 120, Look.TURMERIC, 3.0)
+	game.hud.shout(Words.say("chowka"), 120, Look.TURMERIC, 3.0)
 	await create_timer(0.6).timeout
 
 

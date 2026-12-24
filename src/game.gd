@@ -62,6 +62,7 @@ func _ready() -> void:
 	add_child(sounds)
 	sounds.volume = 1.0 if settings.sound else 0.0
 	room = Room.new()
+	room.place_name = settings.place
 	add_child(room)
 	board = BoardView.new()
 	board.sounds = sounds
@@ -71,7 +72,7 @@ func _ready() -> void:
 	add_child(shells)
 	camera = Camera3D.new()
 	camera.near = 0.1
-	camera.far = 60.0
+	camera.far = 170.0
 	add_child(camera)
 	hud = Hud.new()
 	add_child(hud)
@@ -83,6 +84,9 @@ func _ready() -> void:
 	menu.resume_requested.connect(_resume)
 	menu.leave_requested.connect(_leave)
 	menu.settings_changed.connect(_settings_changed)
+	menu.board_changed.connect(func() -> void:
+		if not menu.can_continue:
+			_set_out_title())
 	menu.room_requested.connect(func() -> void: _open_room().make(settings.rules, settings.online_seats))
 	menu.join_requested.connect(func(code: String) -> void: _open_room().join(code))
 	menu.rejoin_requested.connect(func(code: String, token: String) -> void: _open_room().rejoin(code, token))
@@ -109,19 +113,55 @@ func _show_title() -> void:
 	board.notes = ["", "", "", ""]
 	_camera_goal = 0.0
 	hud.visible = false
-	var saved := settings.load_game()
-	menu.can_continue = not saved.is_empty()
-	# Pieces wait on the board behind the title.
-	board.show_game(saved.state if menu.can_continue else GameState.create(RulesConfig.new(), [0, 1, 2, 3]))
-	for name in board._names:
-		name.visible = false
+	_set_out_title()
 	menu.open("title")
 	sounds.start_drone()
+
+
+## Pieces wait on the board behind the title: an unfinished game, if there is one.
+func _set_out_title() -> void:
+	var saved := settings.load_game()
+	menu.can_continue = not saved.is_empty()
+	var rules := RulesConfig.new()
+	rules.board_size = settings.rules.board_size
+	_set_out(saved.state if menu.can_continue else GameState.create(rules, [0, 1, 2, 3]))
+	board.hide_names()
+
+
+## Puts a game's board, pieces and shells on the floor.
+func _set_out(game: GameState) -> void:
+	room.set_board_size(game.config.board_size)
+	shells.set_count(game.config.shell_count())
+	board.ink = room.place.ink
+	board.accent = room.place.accent
+	board.goal = room.place.goal
+	board.show_game(game)
+	_resized()
+
+
+## The same game somewhere else.
+func _change_place() -> void:
+	# A phone needs a moment to build the new place. Let the menu answer first.
+	for i in 2:
+		await get_tree().process_frame
+	if settings.place == room.place_name:
+		return
+	room.set_place(settings.place)
+	board.ink = room.place.ink
+	board.accent = room.place.accent
+	board.goal = room.place.goal
+	board.clear_marks()
+	if _in_game:
+		board.refresh_names()
+		if not _moves.is_empty():
+			board.mark_choices(_movable())
 
 
 func _settings_changed() -> void:
 	settings.save_file()
 	sounds.volume = 1.0 if settings.sound else 0.0
+	if settings.place != room.place_name:
+		_change_place()
 	if _in_game:
 		if online:
 			_note_seats()
@@ -164,7 +204,7 @@ func _show_board() -> void:
 	hud.set_online(online != null)
 	hud.show_values([], [], 0)
 	hud.hint("")
-	board.show_game(state)
+	_set_out(state)
 	_in_game = true
 	_camera_goal = 1.0
 	sounds.stop_drone()
@@ -542,10 +582,10 @@ func _act_out(events: Array[Dictionary], me: int) -> void:
 				hud.show_values(state.pending if not state.pending.is_empty() else [event.value], [], 0)
 				if event.bonus:
 					sounds.play("chowka" if event.value == state.config.shell_count() else "bara", 0.8)
-					hud.shout(Words.say("value_%d" % event.value), 120, Look.TURMERIC, 0.7)
+					hud.shout(Words.throw_name(event.value, state.config), 120, Look.TURMERIC, 0.7)
 					await _pause(0.85)
 				else:
-					hud.shout(Words.say("value_%d" % event.value), 84, Look.CREAM, 0.35)
+					hud.shout(Words.throw_name(event.value, state.config), 84, Look.CREAM, 0.35)
 					await _pause(0.45)
 			"forfeit":
 				sounds.play("lost", 0.8)
@@ -698,7 +738,7 @@ func _point_at(point: Vector3) -> void:
 		return
 	var trial := state.clone()
 	var events := trial.apply_move(piece, _value, _together)
-	board.show_trail(events[0].route, board.piece_position(state.turn, piece))
+	board.show_trail(events[0].route, state.turn, piece)
 
 
 func _floor_point(screen: Vector2) -> Vector3:
@@ -727,7 +767,9 @@ func _process(delta: float) -> void:
 	var beside := shells.area.get_center()
 	hud.shout_at = camera.unproject_position(Vector3(beside.x, 0, shells.area.end.y + (-0.35 if _tall() else 0.45)))
 	# Beyond this range nothing casts a shadow, and the back wall needs one.
-	room.sun.directional_shadow_max_distance = lerpf(60.0, camera.position.length() + 5.0, t)
+	# Phones have less detail to spread over it, so theirs reaches only that far.
+	room.sun.directional_shadow_max_distance = lerpf(60.0 if room.place.rich else 34.0, camera.position.length() + 5.0, t)
+	room.sun.shadow_blur = lerpf(room.place.far_blur, room.place.near_blur, t)
 
 
 ## A phone reports the space around its camera a little after it has been
@@ -770,11 +812,13 @@ func _resized() -> void:
 		var points := window.content_scale_factor / density
 		Look.button_height = clampf(44.0 / points, 54.0, 70.0)
 		hud.fit_fingers()
-	var extent := 2.5 + 0.50
+	var edge := room.board_size * Room.square_width(room.board_size) / 2.0
+	var extent := edge + 0.50
 	if tall:
-		shells.set_area(Rect2(-2.2, 3.60, 4.4, 3.2))
+		shells.set_area(Rect2(-2.2, edge + 1.10, 4.4, 3.2))
 	else:
-		shells.set_area(Rect2(3.35, -1.55, 3.2, 3.3))
+		# Six shells need a little more room to come to rest in.
+		shells.set_area(Rect2(edge + 0.85, -1.55, 3.2, 3.3) if room.board_size == 5 else Rect2(edge + 0.80, -1.75, 3.6, 3.7))
 	_play_pose = _frame([Rect2(-extent, -extent - 0.1, extent * 2.0, extent * 2.0 + 0.1), shells.area.grow(0.1)], 74.0 if tall else 59.0)
 	_menu_pose = Transform3D(Basis.IDENTITY, MENU_EYE + (Vector3(-1.2, 2.6, 2.4) if tall else Vector3.ZERO))
 	var scale_ui := Vector2(get_viewport().get_visible_rect().size) / Vector2(window.size)

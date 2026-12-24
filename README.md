@@ -43,6 +43,20 @@ Two to four players, people and computers in any mix. In English and Kannada.
   <img src="store-assets/ios/captures/06-kannada.jpg" width="24%" alt="The title in Kannada">
 </p>
 
+## Places to play
+
+Each is drawn from a different corner of Karnataka, and you can move between them
+at any time, even in the middle of a game. Friends each see the place they chose.
+
+| | |
+|---|---|
+| <img src="docs/places/hampi.jpg" alt="A board cut into a granite floor between temple pillars, with boulder hills and a gopura at sunset."> | <img src="docs/places/mysuru.jpg" alt="A board inlaid in rosewood, tinted by stained glass, in a palace hall with turquoise arches."> |
+| **Hampi.** Cut into a temple's stone floor, at sunset. People really did carve game boards there. | **Mysuru.** Rosewood inlay in the palace, under stained glass, with Mysore pak to hand. |
+| <img src="docs/places/karavali.jpg" alt="A board drawn in beach sand under the shadows of coconut palms, with the sea behind."> | <img src="docs/places/bidar.jpg" alt="A black Bidri board inlaid with silver, lit by a lamp and by moonlight through a stone screen."> |
+| **Karavali.** Drawn in the sand, in the shade of coconut palms. | **Bidar.** Bidri silver by lamplight, on a moonlit night. |
+
+And **Kempu Nela**, the red floor at home, where it all starts.
+
 ## How to play
 
 Hold the shells (or the space bar) to shake them, and let go to throw. Then
@@ -57,6 +71,10 @@ choose a piece.
 4. **Stay safe.** Pieces on the squares marked with a cross cannot be taken.
 5. **Come in.** Go around the inner ring, clockwise, to the centre. Whoever first
    brings all four pieces there wins. The last step needs an exact throw.
+
+There is also a bigger **7×7 board**, with six shells, six pieces each and three
+rings, walked one way and then the other. All six up is 6 and none up is bara, 12.
+Both give another throw. Leave a whole afternoon for it.
 
 Every house plays a little differently, so these are switches:
 

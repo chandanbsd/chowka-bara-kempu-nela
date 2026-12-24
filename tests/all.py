@@ -15,6 +15,7 @@ jobs = {
     "game, 4 seats": fast + ["tests/full_game.gd", "--", "4", "plain", "22"],
     "game, pairs": fast + ["tests/full_game.gd", "--", "3", "pairs", "23"],
     "game, entry": fast + ["tests/full_game.gd", "--", "4", "entry", "24"],
+    "game, 7x7": fast + ["tests/full_game.gd", "--", "2", "big", "25"],
     "joining problems": [G, "--headless", "--path", ROOT, "--script", "tests/online_errors.gd"],
     "wifi": [G, "--headless", "--path", ROOT, "--script", "tests/wifi_test.gd"],
     "rooms": ["node", os.path.join(ROOT, "server/test/rooms.mjs")],

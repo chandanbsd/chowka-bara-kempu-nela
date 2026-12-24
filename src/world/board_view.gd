@@ -1,6 +1,7 @@
 class_name BoardView
 extends Node3D
-## The pieces on the board, and the chalk marks that show what can be done.
+## The pieces on the board, and the marks that show what can be done. Inside,
+## a square is always 1 wide. The bigger board makes the whole view smaller.
 
 const LIFT := [0.085, 0.047, 0.036, 0.105]
 const HOP := 0.165
@@ -11,6 +12,10 @@ var sounds: Sounds
 var view_seat := 0
 ## Extra words after a seat's name, such as "you" or "away".
 var notes := ["", "", "", ""]
+## Colours of the marks and names, which change with the place.
+var ink := Color(Look.CHALK, 0.72)
+var accent := Look.TURMERIC
+var goal := Look.CREAM
 var _pieces: Array = [[], [], [], []]
 var _names: Array[ChalkText] = []
 var _marks: Array[MeshInstance3D] = []
@@ -30,6 +35,7 @@ func _ready() -> void:
 func show_game(game: GameState) -> void:
 	state = game
 	_setting += 1
+	scale = Vector3.ONE * Room.square_width(state.config.board_size)
 	for seat in 4:
 		for piece in _pieces[seat]:
 			piece.queue_free()
@@ -57,6 +63,11 @@ func clear() -> void:
 	state = null
 
 
+func hide_names() -> void:
+	for text in _names:
+		text.visible = false
+
+
 func refresh_names() -> void:
 	if state == null:
 		return
@@ -71,9 +82,9 @@ func refresh_names() -> void:
 		if state.kadi[seat] and state.config.kadi_required:
 			words += "  •  " + Words.say("kadi_mark")
 		var active := seat == state.turn and state.phase != GameState.Phase.OVER
-		text.write(words, Look.TURMERIC if active else Color(Look.CHALK, 0.72))
-		var out := _outward(seat)
-		text.position = out * (state.config.board_size / 2.0 + 0.36)
+		text.write(words, accent if active else ink)
+		text.scale = Vector3.ONE * lerpf(1.0, 1.0 / scale.x, 0.75)
+		text.position = _name_place(seat)
 		text.rotation.y = [0.0, PI / 2, 0.0, -PI / 2][_side(seat)]
 
 
@@ -85,7 +96,8 @@ func at(cell: Vector2i) -> Vector3:
 
 
 ## The nearest movable piece to a point on the floor, or -1.
-func piece_near(point: Vector3, choices: Array) -> int:
+func piece_near(spot: Vector3, choices: Array) -> int:
+	var point := to_local(spot)
 	var best := -1
 	var reach := 0.44
 	for piece in choices:
@@ -101,28 +113,30 @@ func mark_choices(choices: Array) -> void:
 	clear_marks()
 	for piece in choices:
 		var node: Node3D = _pieces[state.turn][piece]
-		var mark := _mark(0, 0.62 * maxf(node.scale.x, 0.8), Look.TURMERIC)
+		var mark := _mark(0, 0.62 * maxf(node.scale.x, 0.8), accent)
 		mark.position = Vector3(node.position.x, 0.007, node.position.z)
 		_marks.append(mark)
 
 
-func show_trail(route: Array, from: Vector3) -> void:
+func show_trail(route: Array, seat: int, piece: int) -> void:
 	clear_trail()
+	var from: Vector3 = _pieces[seat][piece].position
 	var before := Vector3(from.x, 0, from.z)
 	for i in route.size():
 		var here := at(route[i])
 		for k in range(1, 3):
-			var dot := _mark(1, 0.19, Color(Look.TURMERIC, 0.85))
+			var dot := _mark(1, 0.19, Color(accent, 0.85))
 			dot.position = before.lerp(here, k / 3.0) + Vector3.UP * 0.008
 			_trail.append(dot)
 		before = here
-	var goal := _mark(0, 0.86, Look.CREAM)
-	goal.position = before + Vector3.UP * 0.008
-	_trail.append(goal)
+	var end := _mark(0, 0.86, goal)
+	end.position = before + Vector3.UP * 0.008
+	_trail.append(end)
 
 
+## Where a piece is in the room.
 func piece_position(seat: int, piece: int) -> Vector3:
-	return _pieces[seat][piece].position
+	return to_global(_pieces[seat][piece].position)
 
 
 func clear_trail() -> void:
@@ -215,7 +229,7 @@ func _slots() -> Dictionary:
 			if index == GameState.WAITING:
 				var side := _outward(seat).cross(Vector3.UP)
 				var home := at(state.path.homes[seat]) + _outward(seat) * 0.34
-				slots[[seat, piece]] = [home + side * (waiting - 1.5) * 0.23 + Vector3.UP * LIFT[seat] * 0.62, 0.62]
+				slots[[seat, piece]] = [home + side * (waiting - (state.positions[seat].size() - 1) * 0.5) * 0.23 + Vector3.UP * LIFT[seat] * 0.62, 0.62]
 				waiting += 1
 				continue
 			var cell := state.path.cell_at(seat, index)
@@ -253,7 +267,11 @@ func _outward(seat: int) -> Vector3:
 
 ## Just beyond a seat's edge of the board, where its name is written.
 func name_spot(seat: int) -> Vector3:
-	return _outward(seat) * (state.config.board_size / 2.0 + 0.36)
+	return to_global(_name_place(seat))
+
+
+func _name_place(seat: int) -> Vector3:
+	return _outward(seat) * (state.config.board_size / 2.0 + 0.36 / scale.x)
 
 
 func _side(seat: int) -> int:
@@ -264,6 +282,6 @@ func _mark(kind: int, size: float, tint: Color) -> MeshInstance3D:
 	var mark := MeshInstance3D.new()
 	mark.mesh = PlaneMesh.new()
 	mark.mesh.size = Vector2(size, size)
-	mark.material_override = Materials.shader("chalk_mark", {"kind": kind, "tint": tint})
+	mark.material_override = Materials.shader("chalk_mark", {"kind": kind, "tint": Materials.mark_tint(tint)})
 	add_child(mark)
 	return mark

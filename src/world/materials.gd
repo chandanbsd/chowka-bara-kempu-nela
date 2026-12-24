@@ -4,6 +4,8 @@ extends RefCounted
 
 static var noise: Texture2D = preload("res://assets/textures/noise_pack.png")
 static var _meshes := {}
+## Godot's simplest graphics bleach bright colours, so marks start out darker.
+static var mark_shade := 1.0
 
 const KINDS := ["tamarind", "bangle", "button", "pebble"]
 
@@ -21,6 +23,11 @@ static func shader(name: String, params := {}) -> ShaderMaterial:
 	for key in params:
 		material.set_shader_parameter(key, params[key])
 	return material
+
+
+## The colour to draw a mark or a name with, to have it look like `tint`.
+static func mark_tint(tint: Color) -> Color:
+	return Color(tint.r * mark_shade, tint.g * mark_shade, tint.b * mark_shade, tint.a)
 
 
 static func cowrie(variant: int) -> ShaderMaterial:

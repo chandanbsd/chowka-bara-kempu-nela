@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays the real game with real clicks and saves pictures along the way:
-##   godot --path . --resolution 1600x1000 --script tests/play_through.gd -- <folder> [kn] [turns]
+##   godot --path . --resolution 1600x1000 --script tests/play_through.gd -- <folder> [kn] [big] [place=hampi] [turns]
 
 var game: Game
 var folder := ""
@@ -25,7 +25,23 @@ func _run() -> void:
 		await _press(Words.say("other_language"))
 	await _wait(0.3)
 	await _shot("1_title")
+	for arg in args:
+		if arg.begins_with("place="):
+			await _press(Words.say("place"))
+			for i in Place.ALL.size():
+				if game.settings.place == arg.trim_prefix("place="):
+					break
+				await _click(_arrows(game.menu._root)[-1])
+				await _wait(0.3)
+			if game.room.place_name != arg.trim_prefix("place="):
+				problems.append("the arrows did not lead to " + arg)
+			await _shot("1_place")
+			await _press(Words.say("done"))
 	await _press(Words.say("play_alone"))
+	if "big" in args:
+		await _press(Words.say("board_5"))
+		if game.shells._shells.size() != 6 or game.room.board_size != 7:
+			problems.append("choosing the 7x7 board did not set it out")
 	await _shot("2_players")
 	await _press(Words.say("rules"))
 	await _shot("3_rules")
@@ -93,10 +109,22 @@ func _press(words: String) -> void:
 	if button == null:
 		problems.append("no button called " + words)
 		return
+	await _click(button)
+
+
+func _click(button: Button) -> void:
 	var at := button.get_global_rect().get_center()
 	await _mouse(at, true)
 	await _mouse(at, false)
 	await _wait(0.25)
+
+
+## The arrow buttons on screen, which have no words on them.
+func _arrows(node: Node) -> Array:
+	var found := [node] if node is Button and node.text == "" else []
+	for child in node.get_children():
+		found += _arrows(child)
+	return found
 
 
 func _find(node: Node, words: String) -> Button:

@@ -203,6 +203,57 @@ func test_save_round_trip_through_json() -> void:
 	equal(back.legal_moves(), g.legal_moves(), "same moves after saving")
 
 
+func big() -> RulesConfig:
+	var r := RulesConfig.new()
+	r.board_size = 7
+	return r
+
+
+func test_big_board_throws() -> void:
+	var r := big()
+	equal([r.shell_count(), r.pieces_per_player()], [6, 6], "six shells, six pieces")
+	equal(range(7).map(r.value_for), [12, 1, 2, 3, 4, 5, 6], "mouths up to value")
+	equal([1, 2, 3, 4, 5, 6, 12].map(r.is_bonus), [false, false, false, false, false, true, true], "only six and twelve throw again")
+	equal([7, 8, 11, 13].map(r.is_possible_throw), [false, false, false, false], "throws six shells cannot make")
+	equal(RulesConfig.from_dict(JSON.parse_string(JSON.stringify(r.to_dict()))).board_size, 7, "size is saved")
+
+
+func test_big_board_route() -> void:
+	var p := BoardPath.new(7)
+	equal(p.homes, [Vector2i(3,6), Vector2i(6,3), Vector2i(3,0), Vector2i(0,3)] as Array[Vector2i], "homes")
+	equal([p.outer_length, p.last_index], [24, 48], "lengths")
+	var route: Array = p.routes[0]
+	equal(route.slice(0, 2), [Vector2i(3,6), Vector2i(4,6)], "outer ring anticlockwise")
+	equal(route.slice(23, 26), [Vector2i(2,6), Vector2i(2,5), Vector2i(1,5)], "second ring clockwise")
+	equal(route.slice(39, 42), [Vector2i(3,5), Vector2i(3,4), Vector2i(4,4)], "third ring anticlockwise")
+	equal(route.slice(47), [Vector2i(2,4), Vector2i(3,3)], "then the centre")
+
+
+func test_big_board_kadi_and_win() -> void:
+	var g := game(big())
+	equal(g.positions[0], [0, 0, 0, 0, 0, 0], "six pieces at home")
+	g.positions[0][0] = 22
+	equal(g.destination(0, 0, 5, false), 3, "without kadi it circles again")
+	g.kadi[0] = true
+	equal(g.destination(0, 0, 5, false), 27, "with kadi it turns inward")
+	g.positions[0] = [48, 48, 48, 48, 48, 36]
+	g.apply_throw(12)
+	g.apply_throw(1)
+	equal(types(g.apply_move(5, 12)), ["move", "home", "win"], "twelve brings the last one in")
+
+
+func test_big_games_finish() -> void:
+	for bits in 32:
+		var r := big()
+		r.entry_needs_bonus = bits & 1
+		r.kadi_required = not (bits & 2)
+		r.pairs = bits & 4
+		r.three_bonus_forfeit = not (bits & 8)
+		r.exact_finish = not (bits & 16)
+		for n in 3:
+			check(_random_game(r, _seats(n), bits * 1000 + n) > 0, "7x7, rules %d game %d finishes" % [bits, n])
+
+
 func test_thousands_of_games_finish() -> void:
 	var longest := 0
 	var total := 0

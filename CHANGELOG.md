@@ -1,5 +1,15 @@
 # What is new
 
+## Next
+
+- A 7×7 board, with six shells, six pieces each and three rings. Choose it where
+  you choose who is playing. Everyone in the game needs this version for it.
+- Four more places to play, besides the red floor: a temple hall at Hampi, the
+  palace at Mysuru, a beach on the Karavali coast, and Bidar by moonlight. Change
+  place from the title or the pause menu, even in the middle of a game.
+- The opening view on phones shows the light through the window bars again.
+- The strongest computer player thinks faster when many pieces share a square.
+
 ## 0.1.0
 
 The first version to try.

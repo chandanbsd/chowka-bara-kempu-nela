@@ -7,6 +7,8 @@ signal continue_requested
 signal resume_requested
 signal leave_requested
 signal settings_changed
+## The board size for the next game.
+signal board_changed
 signal room_requested
 signal join_requested(code: String)
 signal rejoin_requested(code: String, token: String)
@@ -36,6 +38,8 @@ var _root := MarginContainer.new()
 var _screen := "title"
 ## Where the pages about the game were opened from.
 var _help_from := "title"
+## Where the choice of place was opened from.
+var _place_from := "title"
 var _winner := -1
 
 
@@ -103,6 +107,7 @@ func is_first_screen() -> bool:
 func go_back() -> void:
 	match _screen:
 		"help": open(_help_from)
+		"place": open(_place_from)
 		"about": open("help")
 		"licences": open("about")
 		"winner": leave_requested.emit()
@@ -127,6 +132,7 @@ func refresh() -> void:
 		"players": _players()
 		"rules": _rules()
 		"help": _help()
+		"place": _place()
 		"about": _about()
 		"licences": _licences()
 		"online", "wifi": _online()
@@ -199,6 +205,7 @@ func _title() -> void:
 	buttons.add_child(row)
 	_language_button(row)
 	_sound_button(row)
+	_place_button(row)
 	if wide_enough:
 		_help_button(row)
 	for button in ways.get_children() + row.get_children():
@@ -226,8 +233,13 @@ func _players() -> void:
 	var seats := settings.online_seats if _with_friends() else settings.seats
 	var column := _panel(580)
 	_heading(column, Words.say("players"))
-	var note := _label(column, Words.say("tap_to_change"), 19, HORIZONTAL_ALIGNMENT_CENTER)
-	note.modulate.a = 0.75
+	var big := settings.rules.board_size == 7
+	var note := _label(column, Words.say("board_about_7" if big else "tap_to_change"), 19, HORIZONTAL_ALIGNMENT_CENTER)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if big:
+		note.add_theme_color_override("font_color", Look.TURMERIC)
+	else:
+		note.modulate.a = 0.75
 	# As wide as the longest choice, so that the rows line up.
 	var widest := 0.0
 	for kind in SEAT_CHOICES:
@@ -259,6 +271,11 @@ func _players() -> void:
 		_arrow(row, 1, change)
 	var foot := _foot(column)
 	_button(foot, Words.say("back"), go_back)
+	_button(foot, Words.say("board_7" if big else "board_5"), func() -> void:
+		settings.rules.board_size = 5 if big else 7
+		settings_changed.emit()
+		board_changed.emit()
+		refresh())
 	_button(foot, Words.say("rules"), open.bind("rules"))
 	var ready := seats.count(4) <= 2
 	var start: Button
@@ -440,7 +457,10 @@ func _rules() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		column.add_child(row)
-		var text := _label(row, Words.say("rule_" + rule), 21)
+		var words: String = "rule_" + rule
+		if settings.rules.board_size == 7 and Words.TEXT.has(words + "_7"):
+			words += "_7"
+		var text := _label(row, Words.say(words), 21)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -462,7 +482,10 @@ func _pause() -> void:
 	var row := _foot(column)
 	_language_button(row)
 	_sound_button(row)
-	_help_button(column if _tall() else row)
+	if _tall():
+		row = _foot(column)
+	_place_button(row)
+	_help_button(row)
 	if room and room.own_codes:
 		# It may have changed since the game began, and friends need it to return.
 		_label(column, Words.say("wifi_code"), 19, HORIZONTAL_ALIGNMENT_CENTER).modulate.a = 0.75
@@ -484,9 +507,11 @@ func _help_button(parent: Node) -> Button:
 
 func _help() -> void:
 	var column := _panel(940 if not _tall() else 600)
+	if not _tall():
+		column.add_theme_constant_override("separation", 7)
 	_heading(column, Words.say("help"))
-	for i in 5:
-		var line := _label(column, Words.say("help_%d" % i), 20)
+	for i in 6:
+		var line := _label(column, Words.say("help_%d" % i), 20 if i < 5 else 18)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var last := _label(column, Words.say("help_rules"), 18)
 	last.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -494,6 +519,40 @@ func _help() -> void:
 	var foot := _foot(column)
 	_button(foot, Words.say("about"), open.bind("about"))
 	Look.primary(_button(foot, Words.say("back"), go_back))
+
+
+func _place_button(parent: Node) -> Button:
+	return _button(parent, Words.say("place"), func() -> void:
+		_place_from = _screen
+		open("place"))
+
+
+## Somewhere else to play. The place itself changes behind this as you look
+## through them, so the panel keeps out of the way.
+func _place() -> void:
+	var column := _panel(560)
+	column.get_parent().size_flags_vertical = Control.SIZE_SHRINK_END
+	column.add_theme_constant_override("separation", 8)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	column.add_child(row)
+	var change := func(step: int) -> void:
+		settings.place = Place.ALL[posmod(Place.ALL.find(settings.place) + step, Place.ALL.size())]
+		settings_changed.emit()
+		refresh()
+	_arrow(row, -1, change)
+	var name := _label(row, Words.say("place_" + settings.place), 34, HORIZONTAL_ALIGNMENT_CENTER)
+	name.add_theme_font_override("font", Look.title_font())
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_arrow(row, 1, change)
+	var about := _label(column, Words.say("about_" + settings.place), 20, HORIZONTAL_ALIGNMENT_CENTER)
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if room:
+		var note := _label(column, Words.say("place_friends"), 18, HORIZONTAL_ALIGNMENT_CENTER)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.modulate.a = 0.75
+	Look.primary(_button(column, Words.say("done"), go_back))
 
 
 func _about() -> void:

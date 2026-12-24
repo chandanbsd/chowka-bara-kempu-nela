@@ -27,10 +27,12 @@ func choose(state: GameState) -> Dictionary:
 		return moves[rng.randi() % moves.size()]
 	var best := {}
 	var best_score := -INF
-	for move in moves:
+	var options := _different(moves, state)
+	# Looking three moves on takes too long when there are very many.
+	var depth := 0 if level != Level.SHARP else 3 if options.size() <= 8 else 2
+	for move in options:
 		var after := state.clone()
 		after.apply_move(move.piece, move.value, move.pair)
-		var depth := 3 if level == Level.SHARP else 0
 		var score := _best_reachable(after, state.turn, depth) + rng.randf() * 0.01
 		if score > best_score:
 			best_score = score
@@ -38,12 +40,23 @@ func choose(state: GameState) -> Dictionary:
 	return best
 
 
+## Two pieces on one square are as good as each other, so one is enough to try.
+func _different(moves: Array[Dictionary], state: GameState) -> Array[Dictionary]:
+	var tried := {}
+	return moves.filter(func(move: Dictionary) -> bool:
+		var key := [state.positions[state.turn][move.piece], move.value, move.pair]
+		if tried.has(key):
+			return false
+		tried[key] = true
+		return true)
+
+
 ## Plays out the throws still in hand, so 4-then-2 can beat 2-then-4.
 func _best_reachable(state: GameState, seat: int, depth: int) -> float:
 	if depth == 0 or state.turn != seat or state.phase != GameState.Phase.MOVE:
 		return _score(state, seat)
 	var best := -INF
-	for move in state.legal_moves():
+	for move in _different(state.legal_moves(), state):
 		var after := state.clone()
 		after.apply_move(move.piece, move.value, move.pair)
 		best = maxf(best, _best_reachable(after, seat, depth - 1))

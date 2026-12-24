@@ -92,8 +92,11 @@ const TEXT := {
 	"value_1": ["One", "ಒಂದು"],
 	"value_2": ["Two", "ಎರಡು"],
 	"value_3": ["Three", "ಮೂರು"],
-	"value_4": ["Chowka!", "ಚೌಕ!"],
-	"value_8": ["Bara!", "ಬಾರ!"],
+	"value_4": ["Four", "ನಾಲ್ಕು"],
+	"value_5": ["Five", "ಐದು"],
+	"value_6": ["Six!", "ಆರು!"],
+	"chowka": ["Chowka!", "ಚೌಕ!"],
+	"bara": ["Bara!", "ಬಾರ!"],
 	"kadi": ["Kadi!", "ಕಡಿ!"],
 	"kadi_mark": ["kadi", "ಕಡಿ"],
 	"inner_open": ["Kadi! The inner ring is open", "ಕಡಿ! ಒಳಮನೆ ತೆರೆಯಿತು"],
@@ -118,6 +121,25 @@ const TEXT := {
 	"privacy": ["Privacy", "ಗೌಪ್ಯತೆ"],
 	"home_page": ["Help and source code", "ಸಹಾಯ ಮತ್ತು ಮೂಲ ಕೋಡ್"],
 	"licences": ["Licences", "ಪರವಾನಗಿಗಳು"],
+	"help_5": ["The bigger 7×7 board has six shells, six pieces each and three rings, walked one way and then the other. All six up is 6. None up is bara, 12. Both give another throw.", "7×7 ಮನೆಯಲ್ಲಿ ಆರು ಕವಡೆ, ತಲಾ ಆರು ಕಾಯಿ, ಮೂರು ಸುತ್ತು. ಒಂದೊಂದು ಸುತ್ತಿಗೂ ದಿಕ್ಕು ಬದಲಾಗುತ್ತದೆ. ಆರೂ ಮೇಲಾದರೆ 6. ಒಂದೂ ಇಲ್ಲದಿದ್ದರೆ ಬಾರ, 12. ಎರಡಕ್ಕೂ ಮತ್ತೊಂದು ಎಸೆತ ಸಿಗುತ್ತದೆ."],
+	"board_5": ["5×5 board", "5×5 ಮನೆ"],
+	"board_7": ["7×7 board", "7×7 ಮನೆ"],
+	"board_about_7": ["Six shells, six pieces each. A much longer game.", "ಆರು ಕವಡೆ, ತಲಾ ಆರು ಕಾಯಿ. ಆಟ ತುಂಬಾ ದೊಡ್ಡದು."],
+	"rule_entry_needs_bonus_7": ["Six or bara to bring a piece in", "ಕಾಯಿ ಇಳಿಸಲು ಆರು ಅಥವಾ ಬಾರ ಬೇಕು"],
+	"rule_three_bonus_forfeit_7": ["Three bonus throws in a row are lost", "ಸತತ ಮೂರು ಸಲ ಆರು ಅಥವಾ ಬಾರ ಬಿದ್ದರೆ ನಷ್ಟ"],
+	"place": ["Place", "ಜಾಗ"],
+	"done": ["Done", "ಸರಿ"],
+	"place_friends": ["Only you see this. Friends see the place they chose.", "ಇದು ನಿಮಗೆ ಮಾತ್ರ. ಗೆಳೆಯರಿಗೆ ಅವರು ಆರಿಸಿದ ಜಾಗ ಕಾಣುತ್ತದೆ."],
+	"place_kempu_nela": ["Kempu Nela", "ಕೆಂಪು ನೆಲ"],
+	"about_kempu_nela": ["An old house, with the afternoon sun on its red floor", "ಹಳೆಯ ಮನೆ, ಕೆಂಪು ನೆಲದ ಮೇಲೆ ಮಧ್ಯಾಹ್ನದ ಬಿಸಿಲು"],
+	"place_hampi": ["Hampi", "ಹಂಪಿ"],
+	"about_hampi": ["A board cut into a temple's stone floor, at sunset", "ಗುಡಿಯ ಕಲ್ಲು ನೆಲದಲ್ಲಿ ಕೊರೆದ ಮನೆ, ಸೂರ್ಯ ಮುಳುಗುವ ಹೊತ್ತು"],
+	"place_mysuru": ["Mysuru", "ಮೈಸೂರು"],
+	"about_mysuru": ["Rosewood inlay in the palace, under stained glass", "ಅರಮನೆಯಲ್ಲಿ ಬೀಟೆ ಮರದ ಕುಸುರಿ, ಬಣ್ಣದ ಗಾಜಿನ ಬೆಳಕು"],
+	"place_karavali": ["Karavali", "ಕರಾವಳಿ"],
+	"about_karavali": ["Drawn in the sand, in the shade of coconut palms", "ತೆಂಗಿನ ನೆರಳಲ್ಲಿ, ಮರಳಿನ ಮೇಲೆ ಬರೆದ ಮನೆ"],
+	"place_bidar": ["Bidar", "ಬೀದರ್"],
+	"about_bidar": ["Bidri silver by lamplight, on a moonlit night", "ಬೆಳದಿಂಗಳ ರಾತ್ರಿ, ದೀಪದ ಬೆಳಕಲ್ಲಿ ಬಿದ್ರಿ ಬೆಳ್ಳಿ"],
 	"yes": ["Yes", "ಹೌದು"],
 	"no": ["No", "ಇಲ್ಲ"],
 }
@@ -126,6 +148,16 @@ const TEXT := {
 static func say(key: String, value: Variant = null) -> String:
 	var line: String = TEXT[key][1 if language == "kn" else 0]
 	return line % value if value != null else line
+
+
+## What a throw is called out as. Four is a chowka only with four shells, and
+## no mouths up is a bara with any number.
+static func throw_name(value: int, rules: RulesConfig) -> String:
+	if value == rules.shell_count() * 2:
+		return say("bara")
+	if value == 4 and rules.is_bonus(value):
+		return say("chowka")
+	return say("value_%d" % value)
 
 
 static func number(value: int) -> String:

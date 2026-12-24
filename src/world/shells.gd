@@ -28,6 +28,9 @@ func _ready() -> void:
 
 
 func set_count(count: int) -> void:
+	if count == _shells.size():
+		return
+	var in_the_air := mode == Mode.FLYING
 	for shell in _shells:
 		shell.queue_free()
 	_shells.clear()
@@ -39,6 +42,9 @@ func set_count(count: int) -> void:
 		add_child(shell)
 		_shells.append(shell)
 	lie_down()
+	if in_the_air:
+		# Whoever was watching these fall need not wait any longer.
+		landed.emit()
 
 
 ## Moves the shells to a new patch of floor, for when the window changes shape.
@@ -57,11 +63,12 @@ func set_area(to: Rect2) -> void:
 func lie_down() -> void:
 	mode = Mode.RESTING
 	var c := area.get_center()
+	var apart := 1.0 if _shells.size() < 5 else 1.5
 	for i in _shells.size():
 		var turn := TAU * i / _shells.size() + 0.6
 		_place(i, Transform3D(
 			Basis.from_euler(Vector3(0.0 if i % 2 == 0 else PI, turn * 1.7, 0)),
-			Vector3(c.x + cos(turn) * 0.62, ShellSim.HALF.y, c.y + sin(turn) * 0.55)))
+			Vector3(c.x + cos(turn) * 0.62 * apart, ShellSim.HALF.y, c.y + sin(turn) * 0.55 * apart)))
 
 
 func covers(point: Vector3) -> bool:
@@ -118,10 +125,11 @@ func _shake(delta: float) -> void:
 	var c := area.get_center()
 	var hand := Vector3(c.x, 1.25, c.y + 0.35)
 	hand += Vector3(sin(_time * 17.0) * 0.16, sin(_time * 23.0) * 0.09, cos(_time * 14.0) * 0.07)
+	var apart := 1.0 if _shells.size() < 5 else 1.25
 	for i in _shells.size():
 		var turn := TAU * i / _shells.size()
 		var wander := Vector3(sin(_time * 19.0 + i * 2.1), cos(_time * 27.0 + i * 1.3), sin(_time * 22.0 + i * 4.0)) * 0.07
-		var want := hand + Vector3(cos(turn) * 0.27, 0.13 * (i % 2), sin(turn) * 0.24) + wander
+		var want := hand + Vector3(cos(turn) * 0.27 * apart, 0.13 * (i % 2), sin(turn) * 0.24 * apart) + wander
 		var shell := _shells[i]
 		var spin := Quaternion.from_euler(Vector3(_time * 5.0 + i, _time * 3.1 + i * 2.0, sin(_time * 9.0 + i) * 1.2))
 		var ease_in := 1.0 - exp(-delta * (9.0 + _time * 20.0))

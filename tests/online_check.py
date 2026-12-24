@@ -20,6 +20,8 @@ GAMES = {
     "wifi, one leaves and comes back": [["make", "0400", "wifi"], ["join", "x", "wifi", "vanish"], ["join", "x", "wifi"]],
     "wifi, the host leaves and comes back": [["make", "0004", "wifi", "hostaway"], ["join", "x", "wifi"], ["join", "x", "wifi"]],
     "one leaves and comes back": [["make", "0400"], ["join", "x", "vanish"], ["join", "x"]],
+    "7x7, two people": [["make", "0404", "big"], ["join", "x"]],
+    "wifi, 7x7, dropped lines": [["make", "0404", "wifi", "drops", "big"], ["join", "x", "wifi", "drops"]],
 }
 NOISE = re.compile(r"^\s*$|Godot Engine|leaked|cleanup|resources still|clear \(")
 

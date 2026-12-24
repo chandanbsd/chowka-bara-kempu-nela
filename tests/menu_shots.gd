@@ -24,10 +24,16 @@ func _run() -> void:
 	game.menu.refresh()
 	await create_timer(0.8).timeout
 	await _shot("a_title")
-	for screen in ["help", "about", "licences", "players", "rules"]:
+	for screen in ["help", "about", "licences", "place", "players", "rules"]:
 		game.menu.open(screen)
 		await create_timer(0.2).timeout
 		await _shot("a_" + screen)
+	game.settings.rules.board_size = 7
+	for screen in ["players", "rules"]:
+		game.menu.open(screen)
+		await create_timer(0.2).timeout
+		await _shot("a_%s_7" % screen)
+	game.settings.rules.board_size = 5
 	game.menu.open("wifi")
 	await create_timer(0.2).timeout
 	await _shot("b_wifi")

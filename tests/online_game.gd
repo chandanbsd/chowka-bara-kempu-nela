@@ -1,7 +1,9 @@
 extends SceneTree
 ## One player in a whole online game, played by itself. Start one copy per
 ## person, with the room server running. All copies should print the same end.
-##   godot --headless --fixed-fps 30 --path . --script tests/online_game.gd -- <make|join> <code file> <seats, e.g. 0204> [drops] [vanish] [wifi] [hostaway]
+##   godot --headless --fixed-fps 30 --path . --script tests/online_game.gd -- <make|join> <code file> <seats, e.g. 0204> [drops] [vanish] [wifi] [hostaway] [big]
+## `big` (for the maker) plays on the 7x7 board, without the need for a kadi, which
+## would make it a very long game.
 ## `wifi` plays without a server: the maker's own game holds the room.
 ## `hostaway` (for the maker, with `wifi`) closes the room mid-game and opens it again.
 ## `drops` cuts the line now and then. `vanish` leaves mid-game, stays away while
@@ -43,6 +45,9 @@ func _run() -> void:
 	if making:
 		for i in 4:
 			game.settings.online_seats[i] = args[2][i].to_int()
+		if "big" in args:
+			game.settings.rules.board_size = 7
+			game.settings.rules.kadi_required = false
 		await _keep_trying(func():
 			if _wifi:
 				game.menu.host_requested.emit(false)
@@ -55,6 +60,8 @@ func _run() -> void:
 		await _until(func(): return FileAccess.file_exists(args[1]) and FileAccess.get_file_as_string(args[1]).length() == 6, "a code to join")
 		await _keep_trying(_join, "joining")
 	await _until(func(): return game._in_game, "the game to start")
+	if game.shells._shells.size() != game.state.config.shell_count() or game.room.board_size != game.state.config.board_size:
+		_note("the board or the shells are the wrong size")
 	game.online.said.connect(func(_seat, _phrase): _phrases += 1)
 	await _play_to_the_end("drops" in args, "vanish" in args)
 	var first := _digest()
@@ -162,7 +169,7 @@ func _play_to_the_end(drops: bool, vanish: bool) -> void:
 		elif not game._moves.is_empty():
 			var pick := ComputerPlayer.new(ComputerPlayer.Level.SHARP).choose(game.state)
 			game._pick(pick)
-		if game.board._pieces[game.online.seat][0].position.z < -2.6:
+		if game.board._pieces[game.online.seat][0].position.z < -game.state.config.board_size / 2.0 - 0.1:
 			_note("own pieces are off the board")
 
 

@@ -35,7 +35,7 @@ func _ready() -> void:
 
 
 func write(words: String, tint: Color) -> void:
-	_material.set_shader_parameter("tint", tint)
+	_material.set_shader_parameter("tint", Materials.mark_tint(tint))
 	if words != _label.text:
 		_label.text = words
 		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE

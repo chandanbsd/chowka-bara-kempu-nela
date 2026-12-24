@@ -1,6 +1,7 @@
 extends SceneTree
 ## Makes the meshes and textures the game loads. Needs a window for the GPU:
-##   godot --path . --script tools/bake.gd
+##   godot --path . --script tools/bake.gd [-- light]
+## With `light`, only the pictures that windows throw on the floor.
 
 const CHALK_SIZE := 2048
 
@@ -11,6 +12,11 @@ func _initialize() -> void:
 
 func _bake() -> void:
 	var t := Time.get_ticks_msec()
+	if "light" in OS.get_cmdline_user_args():
+		await _bake_light("glass_bake", "light_mysuru")
+		await _bake_light("jali_bake", "light_bidar", 512)
+		quit()
+		return
 	_save("cowrie", MeshLab.cowrie())
 	_save("button", MeshLab.button())
 	for i in 4:
@@ -21,6 +27,8 @@ func _bake() -> void:
 	_bake_noise()
 	for board_size in [5, 7]:
 		await _bake_chalk(board_size)
+	await _bake_light("glass_bake", "light_mysuru")
+	await _bake_light("jali_bake", "light_bidar", 512)
 	print("done ", Time.get_ticks_msec() - t, " ms")
 	quit()
 
@@ -83,11 +91,26 @@ func _bake_chalk(board_size: int) -> void:
 	material.set_shader_parameter("count", strokes.size())
 	material.set_shader_parameter("strokes", padded)
 	material.set_shader_parameter("corner_at", half + 0.85)
+	var image := await _paint(material, CHALK_SIZE)
+	image.save_png("res://assets/textures/chalk_%d.png" % board_size)
+
+
+## What a window throws on the floor: the picture a light shines through.
+func _bake_light(shader: String, name: String, size := 320) -> void:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/%s.gdshader" % shader)
+	var image := await _paint(material, 1024)
+	# Light from far away is never sharp by the time it reaches the floor.
+	image.resize(size, size, Image.INTERPOLATE_LANCZOS)
+	image.save_png("res://assets/textures/%s.png" % name)
+
+
+func _paint(material: ShaderMaterial, size: int) -> Image:
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(CHALK_SIZE, CHALK_SIZE)
+	viewport.size = Vector2i(size, size)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var rect := ColorRect.new()
-	rect.size = Vector2(CHALK_SIZE, CHALK_SIZE)
+	rect.size = Vector2(size, size)
 	rect.material = material
 	viewport.add_child(rect)
 	root.add_child(viewport)
@@ -96,5 +119,5 @@ func _bake_chalk(board_size: int) -> void:
 	await RenderingServer.frame_post_draw
 	var image := viewport.get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
-	image.save_png("res://assets/textures/chalk_%d.png" % board_size)
 	viewport.queue_free()
+	return image
