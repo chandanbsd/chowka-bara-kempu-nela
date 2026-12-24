@@ -38,6 +38,13 @@ func _build_environment() -> void:
 	e.ambient_light_energy = 0.62 if rich else 3.1
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 1.12
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# Godot's simplest graphics, for older devices, get almost no light from
+		# this sky. An even, warm one stands in for it.
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = Color(1.0, 0.80, 0.68)
+		e.ambient_light_energy = 1.4
+		e.tonemap_exposure = 1.9
 	e.adjustment_enabled = true
 	e.adjustment_contrast = 1.08
 	e.adjustment_saturation = 1.08
