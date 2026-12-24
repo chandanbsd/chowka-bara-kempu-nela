@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """Plays whole online games between several copies of the game, all at once,
-and checks that every copy ends the same. The room server must be running:
-    (cd server && npm run dev)      then      python3 tests/online_check.py
+and checks that every copy ends the same. Starts its own room server.
+    python3 tests/online_check.py [part of a name ...]
 """
 import os, re, subprocess, sys, tempfile, threading, time
+import room_server
 
 GODOT = os.environ.get("GODOT", os.path.expanduser("~/Applications/Godot.app/Contents/MacOS/Godot"))
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIMIT = 60
+room_server.start()
 GAMES = {
     "two people": [["make", "0404"], ["join", "x"]],
     "dropped lines, with a computer": [["make", "0204", "drops"], ["join", "x", "drops"]],
     "dropped lines 2": [["make", "0204", "drops"], ["join", "x", "drops"]],
     "dropped lines 3": [["make", "0002", "drops"], ["join", "x", "drops"], ["join", "x", "drops"]],
+    "wifi, two people": [["make", "0404", "wifi"], ["join", "x", "wifi"]],
+    "wifi, dropped lines": [["make", "0204", "wifi", "drops"], ["join", "x", "wifi", "drops"]],
+    "wifi, one leaves and comes back": [["make", "0400", "wifi"], ["join", "x", "wifi", "vanish"], ["join", "x", "wifi"]],
+    "wifi, the host leaves and comes back": [["make", "0004", "wifi", "hostaway"], ["join", "x", "wifi"], ["join", "x", "wifi"]],
     "one leaves and comes back": [["make", "0400"], ["join", "x", "vanish"], ["join", "x"]],
 }
 NOISE = re.compile(r"^\s*$|Godot Engine|leaked|cleanup|resources still|clear \(")
@@ -34,7 +40,8 @@ def play(name, copies):
     code = os.path.join(folder, re.sub(r"\W", "", name))
     began = time.time()
     running = [subprocess.Popen(godot("--script", "tests/online_game.gd", "--", role, code, *rest),
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for role, *rest in copies]
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                env={**os.environ, "KEMPU_NELA_WIFI_PORT": str(28800 + list(GAMES).index(name))}) for role, *rest in copies]
     lines, ends = [], set()
     for copy in running:
         try:

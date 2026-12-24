@@ -9,10 +9,14 @@ config/name_localized={
 }
 config/description="Chowka Bara, the cowrie-shell game of Karnataka."
 config/version="0.1.0"
+config/icon="res://icons/icon.png"
 run/main_scene="res://main.tscn"
+config/quit_on_go_back=false
 config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0.16, 0.045, 0.03, 1)
-boot_splash/show_image=false
+boot_splash/image="res://icons/splash.png"
+boot_splash/show_image=true
+boot_splash/stretch_mode=0
 
 [debug]
 
@@ -28,9 +32,9 @@ window/handheld/orientation=6
 
 [kempu_nela]
 
-; Where online rooms live. This address is only this computer: after putting
-; the server online, change it to the address that `npm run deploy` prints.
-online/server="http://127.0.0.1:8787"
+; Where online rooms live. To use another server, for example one on this
+; computer, set KEMPU_NELA_SERVER before starting the game.
+online/server="https://kempu-nela.bsdc.dev"
 
 [physics]
 

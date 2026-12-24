@@ -14,6 +14,9 @@ var rules := RulesConfig.new()
 var online_seats: Array[int] = [0, 4, 0, 4]
 ## Rooms this device has a seat in: {code, token}, newest first.
 var rooms: Array = []
+## This device's secret for games on the same Wi-Fi. Whoever joins again with it
+## gets their old seat back, even if the host's code has changed.
+var wifi_token := ""
 
 
 func active_seats() -> Array[int]:
@@ -41,12 +44,15 @@ func load_file() -> void:
 	saved = data.get("rooms", [])
 	if saved is Array:
 		rooms = saved.filter(func(r): return r is Dictionary and r.get("code") is String and r.get("token") is String)
+	wifi_token = str(data.get("wifi_token", ""))
+	if wifi_token.length() != 40 or not wifi_token.is_valid_hex_number():
+		wifi_token = WifiRoom.new_token()
 	if data.get("rules") is Dictionary:
 		rules = RulesConfig.from_dict(data["rules"])
 
 
 func save_file() -> void:
-	_write("settings.json", {"language": language, "sound": sound, "seats": seats, "rules": rules.to_dict(), "online_seats": online_seats, "rooms": rooms})
+	_write("settings.json", {"language": language, "sound": sound, "seats": seats, "rules": rules.to_dict(), "online_seats": online_seats, "rooms": rooms, "wifi_token": wifi_token})
 
 
 func remember_room(code: String, token: String) -> void:

@@ -10,10 +10,14 @@ signal settings_changed
 signal room_requested
 signal join_requested(code: String)
 signal rejoin_requested(code: String, token: String)
+signal host_requested(old_one: bool)
+signal nearby_join_requested(code: String)
 signal start_now_requested
 signal again_requested
 signal room_left
 
+const HOME_PAGE := "https://github.com/chandanbsd/chowka-bara-kempu-nela"
+const PRIVACY_PAGE := HOME_PAGE + "/blob/main/PRIVACY.md"
 const SEAT_CHOICES := ["person", "computer_0", "computer_1", "computer_2", "nobody"]
 
 var settings: Settings
@@ -21,11 +25,14 @@ var can_continue := false
 var room: OnlineRoom
 ## What went wrong online, as a key in Words.
 var trouble := ""
+## "alone", "together", "online" or "wifi".
 var _mode := "alone"
 var _typed := ""
 var _connecting := false
 var _root := MarginContainer.new()
 var _screen := "title"
+## Where the pages about the game were opened from.
+var _help_from := "title"
 var _winner := -1
 
 
@@ -50,8 +57,10 @@ func open(screen: String, winner := -1) -> void:
 	_screen = screen
 	_winner = winner
 	_connecting = false
-	if screen != "online":
+	if screen not in ["online", "wifi"]:
 		trouble = ""
+	else:
+		_mode = screen
 	visible = true
 	refresh()
 
@@ -66,10 +75,22 @@ func is_open() -> bool:
 	return visible
 
 
+func is_first_screen() -> bool:
+	return _screen == "title"
+
+
 func go_back() -> void:
 	match _screen:
-		"players": open("online" if _mode == "online" else "title")
-		"online": open("title")
+		"help": open(_help_from)
+		"about": open("help")
+		"licences": open("about")
+		"winner": leave_requested.emit()
+		"players": open(_mode if _with_friends() else "title")
+		"online", "wifi":
+			if _connecting:
+				_stop_waiting()
+			else:
+				open("title")
 		"rules": open("players")
 		"pause": resume_requested.emit()
 
@@ -84,10 +105,18 @@ func refresh() -> void:
 		"title": _title()
 		"players": _players()
 		"rules": _rules()
-		"online": _online()
+		"help": _help()
+		"about": _about()
+		"licences": _licences()
+		"online", "wifi": _online()
 		"lobby": _lobby()
 		"pause": _pause()
 		"winner": _win()
+
+
+## Playing with friends on other devices, wherever the room is.
+func _with_friends() -> bool:
+	return _mode in ["online", "wifi"]
 
 
 func _tall() -> bool:
@@ -107,7 +136,12 @@ func _title() -> void:
 		above.custom_minimum_size.y = _root.get_viewport_rect().size.y * 0.035
 		column.add_child(above)
 	var align := HORIZONTAL_ALIGNMENT_CENTER if _tall() else HORIZONTAL_ALIGNMENT_LEFT
-	var name := _label(column, Words.say("title"), (104 if Words.language == "en" else 124) if _tall() else 124, align)
+	var size := 124
+	if _tall():
+		# As large as the screen's width allows.
+		var room_for := _root.get_viewport_rect().size.x - 76
+		size = mini(size, int(100 * room_for / Look.title_font().get_string_size(Words.say("title"), align, -1, 100).x))
+	var name := _label(column, Words.say("title"), size, align)
 	name.add_theme_font_override("font", Look.title_font())
 	name.add_theme_color_override("font_shadow_color", Color(0.05, 0.01, 0.0, 0.45))
 	name.add_theme_constant_override("shadow_offset_x", 0)
@@ -125,16 +159,35 @@ func _title() -> void:
 	buttons.custom_minimum_size.x = 300
 	if can_continue:
 		Look.primary(_button(buttons, Words.say("continue"), continue_requested.emit))
-	var alone := _button(buttons, Words.say("play_alone"), _choose_players.bind("alone"))
+	var ways := GridContainer.new()
+	var view := _root.get_viewport_rect().size
+	var wide_enough := view.x > view.y * 0.62  # not a phone held upright
+	ways.columns = 2 if wide_enough else 1
+	ways.add_theme_constant_override("h_separation", 14)
+	ways.add_theme_constant_override("v_separation", 14)
+	buttons.add_child(ways)
+	var alone := _button(ways, Words.say("play_alone"), _choose_players.bind("alone"))
 	if not can_continue:
 		Look.primary(alone)
-	_button(buttons, Words.say("play_together"), _choose_players.bind("together"))
-	_button(buttons, Words.say("play_online"), open.bind("online"))
+	_button(ways, Words.say("play_together"), _choose_players.bind("together"))
+	_button(ways, Words.say("play_wifi"), open.bind("wifi"))
+	_button(ways, Words.say("play_online"), open.bind("online"))
+	if not wide_enough:
+		_help_button(ways)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	buttons.add_child(row)
-	_language_button(row).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sound_button(row).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_language_button(row)
+	_sound_button(row)
+	if wide_enough:
+		_help_button(row)
+	for button in ways.get_children() + row.get_children():
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if wide_enough:
+			button.custom_minimum_size.x = 270 if button.get_parent() == ways else 0
+		if _tall() and not button.has_theme_stylebox_override("normal"):
+			# The shells lie behind these.
+			button.add_theme_stylebox_override("normal", Look.box(Color(0.13, 0.03, 0.02, 0.80), 16, Color(Look.CREAM, 0.42)))
 
 
 ## Opens the seats ready for the kind of game picked, keeping any earlier
@@ -150,11 +203,15 @@ func _choose_players(mode: String) -> void:
 
 
 func _players() -> void:
-	var seats := settings.online_seats if _mode == "online" else settings.seats
+	var seats := settings.online_seats if _with_friends() else settings.seats
 	var column := _panel(580)
 	_heading(column, Words.say("players"))
 	var note := _label(column, Words.say("tap_to_change"), 19, HORIZONTAL_ALIGNMENT_CENTER)
 	note.modulate.a = 0.75
+	# As wide as the longest choice, so that the rows line up.
+	var widest := 0.0
+	for kind in SEAT_CHOICES:
+		widest = maxf(widest, Look.font(600).get_string_size(Words.say(kind), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 46)
 	for seat in 4:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -163,13 +220,13 @@ func _players() -> void:
 		var name := _label(row, Words.say("seat_%d" % seat), 23)
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		if _mode == "online" and seat == 0:
+		if _with_friends() and seat == 0:
 			var me := _label(row, Words.say("you"), 23, HORIZONTAL_ALIGNMENT_CENTER)
-			me.custom_minimum_size = Vector2(312, 54)
+			me.custom_minimum_size = Vector2(widest + 104, 54)
 			me.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			continue
 		var kind: String = SEAT_CHOICES[seats[seat]]
-		if _mode == "online" and kind == "person":
+		if _with_friends() and kind == "person":
 			kind = "friend"
 		var change := func(step: int) -> void:
 			seats[seat] = posmod(seats[seat] + step, SEAT_CHOICES.size())
@@ -177,7 +234,7 @@ func _players() -> void:
 			refresh()
 		_arrow(row, -1, change)
 		var choice := _button(row, Words.say(kind), change.bind(1))
-		choice.custom_minimum_size.x = 208
+		choice.custom_minimum_size.x = widest
 		choice.modulate.a = 0.6 if kind == "nobody" else 1.0
 		_arrow(row, 1, change)
 	var foot := _foot(column)
@@ -185,11 +242,14 @@ func _players() -> void:
 	_button(foot, Words.say("rules"), open.bind("rules"))
 	var ready := seats.count(4) <= 2
 	var start: Button
-	if _mode == "online":
+	if _with_friends():
 		ready = seats.count(0) >= 2
 		start = _button(column, Words.say("make_room"), func() -> void:
 			_wait_online()
-			room_requested.emit())
+			if _mode == "wifi":
+				host_requested.emit(false)
+			else:
+				room_requested.emit())
 	else:
 		start = _button(column, Words.say("start"), start_requested.emit)
 	Look.primary(start)
@@ -206,28 +266,31 @@ func _arrow(row: Node, step: int, change: Callable) -> void:
 
 
 func _wait_online() -> void:
-	open("online")
+	open(_mode)
 	_connecting = true
 	refresh()
 
 
+## Gives up on a room that has not answered yet.
+func _stop_waiting() -> void:
+	var back_to := _mode
+	room_left.emit()
+	open(back_to)
+
+
 func _online() -> void:
 	var column := _panel(560)
-	_heading(column, Words.say("play_online"))
-	var about := _label(column, Words.say("online_about"), 20, HORIZONTAL_ALIGNMENT_CENTER)
+	_heading(column, Words.say("play_" + _mode))
+	var about := _label(column, Words.say(_mode + "_about"), 20, HORIZONTAL_ALIGNMENT_CENTER)
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if trouble != "" or _connecting:
 		var news := _label(column, Words.say("connecting" if _connecting else trouble), 21, HORIZONTAL_ALIGNMENT_CENTER)
 		news.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		news.add_theme_color_override("font_color", Look.TURMERIC)
 	if _connecting:
-		_button(column, Words.say("back"), func() -> void:
-			room_left.emit()
-			open("online"))
+		_button(column, Words.say("back"), _stop_waiting)
 		return
-	Look.primary(_button(column, Words.say("make_room"), func() -> void:
-		_mode = "online"
-		open("players")))
+	Look.primary(_button(column, Words.say("make_room"), open.bind("players")))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	column.add_child(row)
@@ -248,7 +311,10 @@ func _online() -> void:
 	var go := func() -> void:
 		if _typed.length() == 6:
 			_wait_online()
-			join_requested.emit(_typed)
+			if _mode == "wifi":
+				nearby_join_requested.emit(_typed)
+			else:
+				join_requested.emit(_typed)
 	var join := _button(row, Words.say("join"), go)
 	join.custom_minimum_size.x = 120
 	var check := func(text: String) -> void:
@@ -261,7 +327,12 @@ func _online() -> void:
 	field.text_changed.connect(check)
 	field.text_submitted.connect(func(_text: String) -> void: go.call())
 	check.call(_typed)
-	if not settings.rooms.is_empty():
+	if _mode == "wifi":
+		if not WifiRoom.load_saved().is_empty():
+			_button(column, Words.say("reopen"), func() -> void:
+				_wait_online()
+				host_requested.emit(true))
+	elif not settings.rooms.is_empty():
 		_label(column, Words.say("your_rooms"), 20).modulate.a = 0.75
 		var grid := GridContainer.new()
 		grid.columns = 3
@@ -282,7 +353,7 @@ func _lobby() -> void:
 		return
 	var column := _panel(580)
 	column.add_theme_constant_override("separation", 8)
-	_label(column, Words.say("room_code"), 21, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(column, Words.say("wifi_code" if room.nearby else "room_code"), 21, HORIZONTAL_ALIGNMENT_CENTER)
 	var top := HBoxContainer.new()
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_theme_constant_override("separation", 22)
@@ -295,6 +366,11 @@ func _lobby() -> void:
 	copy.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(room.code)
 		copy.text = Words.say("copied"))
+	if room.own_codes.size() > 1:
+		# On more than one network, only one of the codes leads friends here.
+		_button(column, Words.say("another_code"), func() -> void:
+			room.code = room.own_codes[(room.own_codes.find(room.code) + 1) % room.own_codes.size()]
+			refresh())
 	var free := false
 	for seat in 4:
 		var who: Dictionary = room.seats[seat]
@@ -318,7 +394,8 @@ func _lobby() -> void:
 		var status := _label(row, Words.say(news), 21)
 		status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		status.modulate.a = 0.6 if news == "seat_free" else 1.0
-	var note := _label(column, Words.say("starts_when_full"), 19, HORIZONTAL_ALIGNMENT_CENTER)
+	var note := _label(column, Words.say("starts_when_full") + ("\n" + Words.say("wifi_keep_open") if room.own_codes else ""), 19, HORIZONTAL_ALIGNMENT_CENTER)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.modulate.a = 0.75
 	var foot := _foot(column)
 	_button(foot, Words.say("leave"), room_left.emit)
@@ -355,13 +432,72 @@ func _pause() -> void:
 	var row := _foot(column)
 	_language_button(row)
 	_sound_button(row)
+	_help_button(column)
 	if room:
 		_button(column, Words.say("leave_for_now"), leave_requested.emit)
-		var kept := _label(column, Words.say("come_back"), 18, HORIZONTAL_ALIGNMENT_CENTER)
+		var kept := _label(column, Words.say("come_back_host" if room.own_codes else "come_back_wifi" if room.nearby else "come_back"), 18, HORIZONTAL_ALIGNMENT_CENTER)
 		kept.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		kept.modulate.a = 0.75
 	else:
 		_button(column, Words.say("leave"), leave_requested.emit)
+
+
+func _help_button(parent: Node) -> Button:
+	return _button(parent, Words.say("help"), func() -> void:
+		_help_from = _screen
+		open("help"))
+
+
+func _help() -> void:
+	var column := _panel(940 if not _tall() else 600)
+	_heading(column, Words.say("help"))
+	for i in 5:
+		var line := _label(column, Words.say("help_%d" % i), 20)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var last := _label(column, Words.say("help_rules"), 18)
+	last.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	last.modulate.a = 0.75
+	var foot := _foot(column)
+	_button(foot, Words.say("about"), open.bind("about"))
+	Look.primary(_button(foot, Words.say("back"), go_back))
+
+
+func _about() -> void:
+	var column := _panel(560)
+	_heading(column, Words.say("title") + ": " + Words.say("subtitle"))
+	var version := _label(column, Words.say("version", ProjectSettings.get_setting("application/config/version")), 18, HORIZONTAL_ALIGNMENT_CENTER)
+	version.modulate.a = 0.75
+	var promise := _label(column, Words.say("promise"), 21, HORIZONTAL_ALIGNMENT_CENTER)
+	promise.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_button(column, Words.say("privacy"), OS.shell_open.bind(PRIVACY_PAGE))
+	_button(column, Words.say("home_page"), OS.shell_open.bind(HOME_PAGE))
+	_button(column, Words.say("licences"), open.bind("licences"))
+	Look.primary(_button(column, Words.say("back"), go_back))
+
+
+## The makers of the engine and the fonts ask for these to be shown.
+func _licences() -> void:
+	var column := _panel(720 if not _tall() else 600)
+	_heading(column, Words.say("licences"))
+	var text := RichTextLabel.new()
+	text.custom_minimum_size.y = _root.get_viewport_rect().size.y * 0.55
+	text.selection_enabled = false
+	text.add_theme_font_size_override("normal_font_size", 15)
+	text.add_theme_color_override("default_color", Look.CREAM)
+	var all := "GODOT ENGINE\n\n" + Engine.get_license_text()
+	for font in ["BalooTamma2", "TiroKannada"]:
+		all += "\n\n" + font.to_upper() + "\n\n" + FileAccess.get_file_as_string("res://assets/fonts/%s-OFL.txt" % font)
+	all += "\n\nPARTS OF GODOT ENGINE BY OTHERS\n"
+	for part in Engine.get_copyright_info():
+		all += "\n" + part.name
+		for piece in part.parts:
+			all += "\n    © " + "\n    © ".join(piece.copyright) + "\n    " + piece.license
+	var texts := Engine.get_license_info()
+	for name in texts:
+		all += "\n\n" + str(name).to_upper() + "\n\n" + texts[name]
+	text.text = all
+	column.add_child(text)
+	Look.primary(_button(column, Words.say("back"), go_back))
 
 
 func _win() -> void:

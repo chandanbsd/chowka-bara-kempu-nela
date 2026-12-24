@@ -15,6 +15,9 @@ var _pieces: Array = [[], [], [], []]
 var _names: Array[ChalkText] = []
 var _marks: Array[MeshInstance3D] = []
 var _trail: Array[MeshInstance3D] = []
+## Goes up when the pieces are set out afresh, so that a walk still under way
+## leaves the new ones alone.
+var _setting := 0
 
 
 func _ready() -> void:
@@ -26,6 +29,7 @@ func _ready() -> void:
 
 func show_game(game: GameState) -> void:
 	state = game
+	_setting += 1
 	for seat in 4:
 		for piece in _pieces[seat]:
 			piece.queue_free()
@@ -43,6 +47,7 @@ func show_game(game: GameState) -> void:
 
 
 func clear() -> void:
+	_setting += 1
 	clear_marks()
 	for seat in 4:
 		_names[seat].visible = false
@@ -139,14 +144,17 @@ func walk(event: Dictionary) -> void:
 	var movers: Array = event.pieces
 	var route: Array = event.route
 	var seat: int = event.seat
+	var setting := _setting
 	for step in route.size():
 		var tween := create_tween().set_parallel()
 		for k in movers.size():
 			var node: MeshInstance3D = _pieces[seat][movers[k]]
 			var spread := Vector3((k - (movers.size() - 1) * 0.5) * 0.40, LIFT[seat], 0)
-			_hop(tween, node, at(route[step]) + spread, HOP, 0.34)
+			_hop(tween, seat, movers[k], at(route[step]) + spread, HOP, 0.34)
 			tween.tween_property(node, "scale", Vector3.ONE, HOP)
 		await tween.finished
+		if setting != _setting:
+			return
 		sounds.tap(seat, 0.75 if step == route.size() - 1 else 0.45)
 	_settle_all(true)
 	await get_tree().create_timer(0.16).timeout
@@ -158,21 +166,27 @@ func send_home(seat: int, piece: int) -> void:
 	var slot := _slots()[[seat, piece]] as Array
 	sounds.tap(seat, 1.0)
 	var tween := create_tween().set_parallel()
-	_hop(tween, node, slot[0], 0.62, 1.7)
+	var setting := _setting
+	_hop(tween, seat, piece, slot[0], 0.62, 1.7)
 	tween.tween_property(node, "rotation:x", node.rotation.x + TAU * 2.0, 0.62)
 	tween.tween_property(node, "scale", Vector3.ONE * slot[1], 0.62)
 	await tween.finished
+	if setting != _setting:
+		return
 	node.rotation.x = 0.0
 	sounds.tap(seat, 0.8)
 	_settle_all(true)
 
 
-func _hop(tween: Tween, node: Node3D, to: Vector3, time: float, height: float) -> void:
-	var from := node.position
+func _hop(tween: Tween, seat: int, piece: int, to: Vector3, time: float, height: float) -> void:
+	var from: Vector3 = _pieces[seat][piece].position
+	var setting := _setting
 	tween.tween_method(func(t: float) -> void:
+		if setting != _setting:
+			return
 		var p := from.lerp(to, t)
 		p.y += height * 4.0 * t * (1.0 - t)
-		node.position = p, 0.0, 1.0, time)
+		_pieces[seat][piece].position = p, 0.0, 1.0, time)
 
 
 func _settle_all(animated: bool) -> void:

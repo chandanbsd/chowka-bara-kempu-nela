@@ -28,6 +28,8 @@ var camera: Camera3D
 ## The room, when playing online. Then the room throws the shells, and the game
 ## is whatever its list of throws and moves says.
 var online: OnlineRoom
+## The room itself, when it is on this device for friends on the same Wi-Fi.
+var hosting: WifiRoom
 
 var _session := 0
 ## How much of the room's list has been played out on the board.
@@ -49,6 +51,9 @@ var _clock := 0.0
 
 func _ready() -> void:
 	_rng.randomize()
+	if OS.has_feature("mobile"):
+		# Smooth enough for a board game, and kinder to the battery than 120.
+		Engine.max_fps = 60
 	settings.load_file()
 	Words.language = settings.language
 	sounds = Sounds.new()
@@ -79,6 +84,8 @@ func _ready() -> void:
 	menu.room_requested.connect(func() -> void: _open_room().make(settings.rules, settings.online_seats))
 	menu.join_requested.connect(func(code: String) -> void: _open_room().join(code))
 	menu.rejoin_requested.connect(func(code: String, token: String) -> void: _open_room().rejoin(code, token))
+	menu.host_requested.connect(_host_nearby)
+	menu.nearby_join_requested.connect(func(code: String) -> void: _open_room().join_nearby(code, settings.wifi_token))
 	menu.start_now_requested.connect(func() -> void: online.start_now())
 	menu.again_requested.connect(func() -> void: online.ask_again())
 	menu.room_left.connect(_leave_room)
@@ -168,6 +175,8 @@ func _resume() -> void:
 func _leave() -> void:
 	if online and state.phase == GameState.Phase.OVER:
 		settings.forget_room(online.token)
+		if hosting:
+			WifiRoom.forget_saved()
 	_close_room()
 	_stop_waiting()
 	_show_title()
@@ -227,12 +236,34 @@ func _open_room() -> OnlineRoom:
 	return online
 
 
+## Opens a room on this device and takes a seat in it.
+func _host_nearby(old_one: bool) -> void:
+	var joining := _open_room()
+	var codes: Array[String] = []
+	for address in WifiCode.own_addresses():
+		codes.append(WifiCode.from_address(address))
+	if codes.is_empty():
+		joining.nearby = true
+		_room_failed("no_wifi")
+		return
+	hosting = WifiRoom.new()
+	add_child(hosting)
+	if not (hosting.reopen() if old_one else hosting.open(settings.rules, settings.online_seats)):
+		joining.nearby = true
+		_room_failed("wifi_busy")
+		return
+	joining.join_own(hosting, codes)
+
+
 func _close_room(for_good := false) -> void:
 	if online == null:
 		return
 	online.hang_up(for_good)
 	online = null
 	menu.room = null
+	if hosting:
+		hosting.shut()
+		hosting = null
 
 
 ## Gives up the seat while still waiting for the game to start.
@@ -245,7 +276,8 @@ func _leave_room() -> void:
 
 
 func _room_joined() -> void:
-	settings.remember_room(online.code, online.token)
+	if not online.nearby:
+		settings.remember_room(online.code, online.token)
 	if online.is_started and not _in_game:
 		_room_started()
 	elif not online.is_started:
@@ -283,11 +315,12 @@ func _room_changed() -> void:
 func _room_failed(reason: String) -> void:
 	if reason in ["no_room", "not_yours"]:
 		settings.forget_room(online.token)
+	var screen := "wifi" if online.nearby else "online"
 	_close_room()
 	_stop_waiting()
 	_show_title()
 	menu.trouble = "error_" + (reason if Words.TEXT.has("error_" + reason) else "unreachable")
-	menu.open("online")
+	menu.open(screen)
 
 
 func _note_seats() -> void:
@@ -594,12 +627,25 @@ func _values_of(moves: Array[Dictionary]) -> Array:
 	return values
 
 
+## Escape, or the Back button on Android.
+func _go_back() -> void:
+	if menu.is_open():
+		menu.go_back()
+	elif _in_game:
+		menu.open("pause")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and menu:
+		if menu.is_open() and menu.is_first_screen():
+			get_tree().quit()
+		else:
+			_go_back()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		if menu.is_open():
-			menu.go_back()
-		elif _in_game:
-			menu.open("pause")
+		_go_back()
 		return
 	if not _in_game or menu.is_open():
 		return

@@ -1,7 +1,9 @@
 extends SceneTree
 ## One player in a whole online game, played by itself. Start one copy per
 ## person, with the room server running. All copies should print the same end.
-##   godot --headless --fixed-fps 30 --path . --script tests/online_game.gd -- <make|join> <code file> <seats, e.g. 0204> [drops] [vanish]
+##   godot --headless --fixed-fps 30 --path . --script tests/online_game.gd -- <make|join> <code file> <seats, e.g. 0204> [drops] [vanish] [wifi] [hostaway]
+## `wifi` plays without a server: the maker's own game holds the room.
+## `hostaway` (for the maker, with `wifi`) closes the room mid-game and opens it again.
 ## `drops` cuts the line now and then. `vanish` leaves mid-game, stays away while
 ## a computer stands in, and comes back.
 
@@ -13,6 +15,9 @@ var _next_drop := 0
 var _vanished := false
 var _stood_in := false
 var _phrases := 0
+var _wifi := false
+var _host_away := false
+var _code_file := ""
 
 
 func _initialize() -> void:
@@ -27,6 +32,9 @@ func _process(_delta: float) -> bool:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var making := args[0] == "make"
+	_wifi = "wifi" in args
+	_host_away = "hostaway" in args
+	_code_file = args[1]
 	Settings.folder = "user://check_%d_" % OS.get_process_id()
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
@@ -35,14 +43,17 @@ func _run() -> void:
 	if making:
 		for i in 4:
 			game.settings.online_seats[i] = args[2][i].to_int()
-		game.menu.room_requested.emit()
+		if _wifi:
+			game.menu.host_requested.emit(false)
+		else:
+			game.menu.room_requested.emit()
 		await _until(func(): return game.online != null and game.online.seat >= 0, "making a room")
 		var file := FileAccess.open(args[1], FileAccess.WRITE)
 		file.store_string(game.online.code)
 		file.close()
 	else:
 		await _until(func(): return FileAccess.file_exists(args[1]) and FileAccess.get_file_as_string(args[1]).length() == 6, "a code to join")
-		game.menu.join_requested.emit(FileAccess.get_file_as_string(args[1]))
+		_join()
 	await _until(func(): return game._in_game, "the game to start")
 	game.online.said.connect(func(_seat, _phrase): _phrases += 1)
 	await _play_to_the_end("drops" in args, "vanish" in args)
@@ -60,9 +71,30 @@ func _run() -> void:
 	print("%s seat %d | %s | phrases heard %d%s | problems: %s" % [args[0], game.online.seat, first, _phrases, " | was away" if _vanished else "", problems if problems else "none"])
 	game._leave()
 	await create_timer(1.0).timeout
-	for file in ["settings.json", "game.json"]:
+	for file in ["settings.json", "game.json", "wifi.json"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.folder + file))
 	quit(1 if problems else 0)
+
+
+func _join() -> void:
+	var code := FileAccess.get_file_as_string(_code_file)
+	if _wifi:
+		game.menu.nearby_join_requested.emit(code)
+	else:
+		game.menu.join_requested.emit(code)
+
+
+## The host closes the room, waits, and opens the same game again.
+func _close_and_reopen() -> void:
+	_host_away = false
+	_vanished = true
+	var before := game.online.entries.size()
+	game._leave()
+	await create_timer(8.0).timeout
+	game.menu.host_requested.emit(true)
+	await _until(func(): return game._in_game, "the room to open again")
+	if game.online.entries.size() < before:
+		_note("throws were lost while the room was closed")
 
 
 func _play_to_the_end(drops: bool, vanish: bool) -> void:
@@ -71,6 +103,12 @@ func _play_to_the_end(drops: bool, vanish: bool) -> void:
 	_next_drop = 25 + randi() % 20
 	while game.state.phase != GameState.Phase.OVER or game._done < game.online.entries.size():
 		await process_frame
+		if game.online == null and _wifi and game.menu.trouble in ["error_host_left", "error_wifi_unreachable"]:
+			_vanished = true
+			await create_timer(4.0).timeout
+			_join()
+			await _until(func(): return game._in_game or game.online == null, "the host to come back")
+			continue
 		if game.online == null:
 			_note("thrown out of the room: " + game.menu.trouble)
 			return
@@ -90,6 +128,9 @@ func _play_to_the_end(drops: bool, vanish: bool) -> void:
 		if vanish and not _vanished and length >= 30:
 			_vanished = true
 			await _go_away()
+			continue
+		if _host_away and length >= 30:
+			await _close_and_reopen()
 			continue
 		if game.hud._stand_in.visible:
 			_stood_in = true
@@ -115,11 +156,14 @@ func _go_away() -> void:
 	var length := game.online.entries.size()
 	game._leave()
 	await create_timer(60.0).timeout
-	if game.settings.rooms.is_empty():
+	if _wifi:
+		_join()
+	elif game.settings.rooms.is_empty():
 		_note("the room was forgotten")
 		return
-	var mine: Dictionary = game.settings.rooms[0]
-	game.menu.rejoin_requested.emit(mine.code, mine.token)
+	else:
+		var mine: Dictionary = game.settings.rooms[0]
+		game.menu.rejoin_requested.emit(mine.code, mine.token)
 	await _until(func(): return game._in_game, "the game to come back")
 	if game.online.entries.size() <= length:
 		_note("nobody stood in while this player was away")

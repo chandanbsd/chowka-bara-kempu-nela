@@ -2,6 +2,7 @@ class_name OnlineRoom
 extends Node
 ## This device's line to a room: makes or joins one, keeps the shared list of
 ## throws and moves up to date, and reconnects by itself when the line drops.
+## The room is on the server, or for `nearby` games on a player's own device.
 
 signal joined
 signal seats_changed
@@ -14,7 +15,7 @@ signal failed(reason: String)
 
 const PING_EVERY := 15.0
 const SILENCE := 40.0
-const FINAL := ["no_room", "not_yours", "started", "full", "bad_request"]
+const FINAL := ["no_room", "not_yours", "started", "full", "bad_request", "host_left", "host_ended"]
 
 var code := ""
 var token := ""
@@ -28,7 +29,13 @@ var again: Array = []
 var is_started := false
 var entries: Array[Dictionary] = []
 var on_line := false
+var nearby := false
+## Every code that leads to this device, when the room is on it. Friends may be
+## on any one of its networks.
+var own_codes: Array[String] = []
 
+var _base := server()
+var _trying_for := 0.0
 var _socket: WebSocketPeer
 var _returning := false
 var _seated := false
@@ -61,13 +68,42 @@ func make(house_rules: RulesConfig, kinds: Array[int]) -> void:
 		else:
 			rejoin(reply.code, reply.token))
 	var body := JSON.stringify({"seats": kinds, "rules": house_rules.to_dict()})
-	if request.request(server() + "/rooms", ["Content-Type: application/json"], HTTPClient.METHOD_POST, body) != OK:
+	if request.request(_base + "/rooms", ["Content-Type: application/json"], HTTPClient.METHOD_POST, body) != OK:
 		_give_up.call_deferred("unreachable")
 
 
 func join(room_code: String) -> void:
 	rejoin(room_code, Crypto.new().generate_random_bytes(20).hex_encode())
 	_returning = false
+
+
+## Joins a room on another device on the same Wi-Fi.
+func join_nearby(room_code: String, secret: String) -> void:
+	nearby = true
+	code = room_code
+	token = secret
+	var address := WifiCode.to_address(room_code)
+	if address == "":
+		_give_up.call_deferred("no_room")
+		return
+	_base = "http://%s:%d" % [address, _wifi_port()]
+	_connect()
+
+
+## Joins the room that this same device is hosting.
+func join_own(room: WifiRoom, codes: Array[String]) -> void:
+	nearby = true
+	own_codes = codes
+	code = codes[0]
+	token = room.token()
+	_returning = true
+	_base = "http://127.0.0.1:%d" % room.port
+	_connect()
+
+
+static func _wifi_port() -> int:
+	var custom := OS.get_environment("KEMPU_NELA_WIFI_PORT")
+	return custom.to_int() if custom.is_valid_int() else WifiCode.PORT
 
 
 func rejoin(room_code: String, secret: String) -> void:
@@ -134,9 +170,17 @@ func _connect() -> void:
 	_since_ping = 0.0
 	_closing_for = 0.0
 	_seated = false
-	var address := server().replace("https://", "wss://").replace("http://", "ws://")
+	var address := _base.replace("https://", "wss://").replace("http://", "ws://")
 	if _socket.connect_to_url("%s/rooms/%s/ws" % [address, code]) != OK:
 		_dropped()
+
+
+## A phone may have cut the line while the game was out of sight, without
+## telling anyone. Ask at once, and give up on the line soon if nobody answers.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and on_line:
+		_since_ping = PING_EVERY
+		_since_heard = SILENCE - 5.0
 
 
 func _process(delta: float) -> void:
@@ -144,6 +188,7 @@ func _process(delta: float) -> void:
 		if _socket:
 			_socket.poll()
 		return
+	_trying_for = 0.0 if on_line else _trying_for + delta
 	if _retry_in >= 0.0:
 		_retry_in -= delta
 		if _retry_in < 0.0:
@@ -170,7 +215,7 @@ func _process(delta: float) -> void:
 			if _since_heard > SILENCE:
 				_dropped()
 		WebSocketPeer.STATE_CONNECTING:
-			if _since_heard > 12.0:
+			if _since_heard > (4.0 if nearby else 12.0):
 				_dropped()
 		WebSocketPeer.STATE_CLOSING, WebSocketPeer.STATE_CLOSED:
 			# Messages that arrive together with the close are lost, so the room
@@ -193,10 +238,12 @@ func _dropped() -> void:
 		on_line = false
 		line_changed.emit()
 	_tries += 1
-	if seat < 0 and _tries >= 3:
-		_give_up("unreachable")
+	# The first try on a Wi-Fi can fail while the phone still asks its owner
+	# whether the game may use the local network.
+	if seat < 0 and _tries >= 3 and _trying_for > (12.0 if nearby else 0.0):
+		_give_up("wifi_unreachable" if nearby else "unreachable")
 		return
-	_retry_in = minf(pow(2.0, _tries - 1) * 0.6, 12.0) * randf_range(0.8, 1.2)
+	_retry_in = minf(pow(2.0, _tries - 1) * 0.6, 2.0 if nearby else 12.0) * randf_range(0.8, 1.2)
 
 
 func _give_up(reason: String) -> void:

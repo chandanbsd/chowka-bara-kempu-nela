@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Runs every check that needs no window, side by side.  python3 tests/all.py
-The online ones need the room server: (cd server && npm run dev)"""
+Starts its own room server."""
 import os, re, subprocess, sys, time
+import room_server
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 G = os.environ.get("GODOT", os.path.expanduser("~/Applications/Godot.app/Contents/MacOS/Godot"))
+room_server.start()
 fast = [G, "--headless", "--fixed-fps", "12", "--path", ROOT, "--script"]
 jobs = {
     "rules": [G, "--headless", "--path", ROOT, "--script", "tests/run_tests.gd"],
@@ -13,12 +15,12 @@ jobs = {
     "game, pairs": fast + ["tests/full_game.gd", "--", "3", "pairs", "23"],
     "game, entry": fast + ["tests/full_game.gd", "--", "4", "entry", "24"],
     "joining problems": [G, "--headless", "--path", ROOT, "--script", "tests/online_errors.gd"],
+    "wifi": [G, "--headless", "--path", ROOT, "--script", "tests/wifi_test.gd"],
     "rooms": ["node", os.path.join(ROOT, "server/test/rooms.mjs")],
-    "restart": ["node", "test/restart.mjs"],
+    "restart": ["node", os.path.join(ROOT, "rooms/test/restart.mjs")],
 }
 began = time.time()
-running = {name: subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                  cwd=os.path.join(ROOT, "server") if name == "restart" else ROOT) for name, cmd in jobs.items()}
+running = {name: subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=ROOT) for name, cmd in jobs.items()}
 bad = 0
 for name, job in running.items():
     try:
