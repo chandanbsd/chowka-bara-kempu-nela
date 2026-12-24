@@ -12,6 +12,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 OUT = os.path.join(ROOT, "store-assets")
 G = os.environ.get("GODOT", os.path.expanduser("~/Applications/Godot.app/Contents/MacOS/Godot"))
 MB = 1024 * 1024
+FEWER = "without=places,rules"  # Google Play takes eight
 
 
 def shots(folder, size, kind, *extra):
@@ -46,9 +47,9 @@ JOBS = [
     shots("macos/captures", "2880x1800", "desktop"),
     film("macos/app-preview-1920x1080.mp4", "1920x1080", "desktop"),
     copy("macos/icon-1024.png", "macos.png"),
-    shots("android/phone-1440x2560", "1440x2560", "phone", "caption"),
-    shots("android/tablet-7-inch-1920x1080", "1920x1080", "tablet", "caption"),
-    shots("android/tablet-10-inch-2560x1440", "2560x1440", "tablet", "caption"),
+    shots("android/phone-1440x2560", "1440x2560", "phone", "caption", FEWER),
+    shots("android/tablet-7-inch-1920x1080", "1920x1080", "tablet", "caption", FEWER),
+    shots("android/tablet-10-inch-2560x1440", "2560x1440", "tablet", "caption", FEWER),
     art("android/feature-graphic-1024x500.jpg", "1024x500", "wide", "title"),
     copy("android/icon-512.png", "play_512.png"),
     shots("windows/screenshots-1920x1080", "1920x1080", "desktop", "png"),

@@ -35,6 +35,19 @@ One listing covers all three when they share the bundle ID
     • With friends on the same Wi-Fi, no internet needed
     • With friends far away, using a six-letter code
 
+    FIVE PLACES ACROSS KARNATAKA
+    • Kempu Nela: the red floor at home, with the sun through the window bars
+    • Hampi: cut into a temple's stone floor, at sunset
+    • Mysuru: rosewood inlay under the palace's stained glass
+    • Karavali: drawn in the sand, in the shade of coconut palms
+    • Bidar: Bidri silver by lamplight, on a moonlit night
+
+    A SMALL BOARD OR A BIG ONE
+    The usual board is 5×5, with four shells and four pieces each. The 7×7 board has six shells, six pieces each and three rings. Leave a whole afternoon for it.
+
+    NEW TO IT?
+    Learn by playing: a short game that shows you each rule as it comes up.
+
     THE WAY YOUR HOUSE PLAYED IT
     Every family has its own rules, so they are switches: whether you must capture before going inside, whether the last throw must be exact, what happens after three bonus throws in a row, and whether two pieces on a square make a pair.
 

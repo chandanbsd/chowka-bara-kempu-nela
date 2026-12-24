@@ -9,13 +9,31 @@
   <description>
     <p>Chowka Bara is a race game from Karnataka, played with cowrie shells on a board chalked on the floor. Shake the shells, let go, and bring your four pieces around the rings to the centre before anyone else.</p>
     <p>Play alone against the computer, together on one device, with friends on the same Wi-Fi, or online with a six-letter code. No accounts, no ads and no tracking. In English and Kannada.</p>
+    <p>Choose the usual 5×5 board or a bigger 7×7 one, and play on the red floor at home, at Hampi, in Mysuru, by the sea or in Bidar. New to it? Learn by playing a short game that shows you each rule.</p>
   </description>
   <launchable type="desktop-id">com.chandanbsd.kempunela.desktop</launchable>
   <url type="homepage">https://github.com/chandanbsd/chowka-bara-kempu-nela</url>
   <url type="bugtracker">https://github.com/chandanbsd/chowka-bara-kempu-nela/issues</url>
   <screenshots>
     <screenshot type="default">
+      <caption>Choosing where to move with two throws in hand</caption>
       <image>https://raw.githubusercontent.com/chandanbsd/chowka-bara-kempu-nela/main/store-assets/linux/screenshots/01-board.jpg</image>
+    </screenshot>
+    <screenshot>
+      <caption>Sending a rival home</caption>
+      <image>https://raw.githubusercontent.com/chandanbsd/chowka-bara-kempu-nela/main/store-assets/linux/screenshots/03-kadi.jpg</image>
+    </screenshot>
+    <screenshot>
+      <caption>Playing on the 7×7 board with six shells</caption>
+      <image>https://raw.githubusercontent.com/chandanbsd/chowka-bara-kempu-nela/main/store-assets/linux/screenshots/04-big.jpg</image>
+    </screenshot>
+    <screenshot>
+      <caption>Learning the rules by playing</caption>
+      <image>https://raw.githubusercontent.com/chandanbsd/chowka-bara-kempu-nela/main/store-assets/linux/screenshots/06-learn.jpg</image>
+    </screenshot>
+    <screenshot>
+      <caption>Waiting for friends to join by code</caption>
+      <image>https://raw.githubusercontent.com/chandanbsd/chowka-bara-kempu-nela/main/store-assets/linux/screenshots/07-friends.jpg</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>

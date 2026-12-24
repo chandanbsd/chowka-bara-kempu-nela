@@ -1,17 +1,32 @@
 extends SceneTree
 ## Store pictures: the real game, set up at its best moments, at any size.
-##   godot --path . --rendering-method mobile --script tools/store_pictures.gd -- <folder> <WxH> <phone|tablet|desktop> [caption] [png] [only=board,win]
+##   godot --path . --rendering-method mobile --script tools/store_pictures.gd -- <folder> <WxH> <phone|tablet|desktop> [caption] [png] [without=rules,win] [only=board,win]
 ## `caption` adds a line of text above a smaller picture. Leave it out for the
-## stores that ask for plain ones. tools/store_assets.py runs this for every store.
+## stores that ask for plain ones. `without` is for the stores that take fewer
+## pictures; `only` makes some of them again under the same numbers.
+## tools/store_assets.py runs this for every store.
 
 const CAPTIONS := {
-	"board": "The cowrie-shell game\nof Karnataka",
-	"throw": "Shake the shells,\nthen let go",
-	"kadi": "Land on a rival\nto send them home",
-	"friends": "Play with friends,\nnear or far away",
-	"rules": "Every house has\nits own rules",
-	"kannada": "In English\nand ಕನ್ನಡ",
-	"win": "Bring all four home\nto win",
+	"board": "The cowrie-shell game
+of Karnataka",
+	"throw": "Shake the shells,
+then let go",
+	"kadi": "Land on a rival
+to send them home",
+	"big": "Five squares wide,
+or seven",
+	"places": "Five places to play,
+from Hampi to the sea",
+	"learn": "New to it?
+Learn by playing",
+	"friends": "Play with friends,
+near or far away",
+	"rules": "Every house has
+its own rules",
+	"kannada": "In English
+and ಕನ್ನಡ",
+	"win": "Bring all four home
+to win",
 }
 
 var game: Game
@@ -32,8 +47,12 @@ func _run() -> void:
 	size = Vector2i(int(args[1].get_slice("x", 0)), int(args[1].get_slice("x", 1)))
 	kind = args[2]
 	var captioned := "caption" in args
-	var only := CAPTIONS.keys()
+	var wanted := CAPTIONS.keys()
+	var only := wanted
 	for arg in args:
+		if arg.begins_with("without="):
+			var left_out := arg.trim_prefix("without=").split(",")
+			wanted = wanted.filter(func(name: String) -> bool: return name not in left_out)
 		if arg.begins_with("only="):
 			only = Array(arg.trim_prefix("only=").split(","))
 	DirAccess.make_dir_recursive_absolute(folder)
@@ -44,14 +63,17 @@ func _run() -> void:
 	stage.size = size
 	stage.position = Vector2i.ZERO
 	stage.msaa_3d = Viewport.MSAA_4X
+	process_frame.connect(_draw_unseen)
 	await _frames(4)
 	game = load("res://main.tscn").instantiate()
 	stage.add_child(game)
 	game.sounds.volume = 0.0
+	game.set_process_unhandled_input(false)  # the real mouse stays out of it
+	stage.gui_disable_input = true
 	Words.language = "en"
 	await _frames(5)
 	_as_on_device()
-	for name in CAPTIONS:
+	for name in wanted:
 		number += 1
 		if name not in only:
 			continue
@@ -91,18 +113,32 @@ func _as_on_device() -> void:
 		game.menu.set_safe_margins(margins)
 
 
+## Nothing is drawn while other windows cover this one, so draw it here.
+func _draw_unseen() -> void:
+	if not DisplayServer.window_can_draw():
+		RenderingServer.force_draw(false, root.get_process_delta_time())
+
+
 func _frames(count: int) -> void:
 	for i in count:
 		await process_frame
 
 
+## Somewhere else to play, until the next call.
+func _go_to(place: String) -> void:
+	game.settings.place = place
+	game._settings_changed()
+	await _frames(6)
+
+
 ## Sets the board out as if a game had been going on for a while.
-func _table(places: Array, kadi: Array, turn: int, thrown: Array) -> void:
+func _table(places: Array, kadi: Array, turn: int, thrown: Array, size := 5, seats: Array[int] = [0, 1, 2, 3]) -> void:
 	game._stop_waiting()
-	var seats: Array[int] = [0, 1, 2, 3]
-	game.state = GameState.create(RulesConfig.new(), seats)
+	var rules := RulesConfig.new()
+	rules.board_size = size
+	game.state = GameState.create(rules, seats)
 	game.players = [0, 2, 2, 2]
-	for seat in 4:
+	for seat in seats:
 		game.state.positions[seat] = places[seat].duplicate()
 		game.state.kadi[seat] = kadi[seat]
 	game.state.turn = turn
@@ -112,6 +148,10 @@ func _table(places: Array, kadi: Array, turn: int, thrown: Array) -> void:
 	game._show_board()
 	game._camera_blend = 1.0
 	game.shells.lie_down()
+	# Nothing called out in the picture before may still be fading.
+	if game.hud._shout_tween:
+		game.hud._shout_tween.kill()
+	game.hud._shout.modulate.a = 0.0
 	await _frames(20)
 
 
@@ -125,6 +165,7 @@ func _board() -> void:
 
 
 func _throw() -> void:
+	await _go_to("mysuru")
 	await _table([[6, 12, 0, 0], [3, 0, 10, 0], [9, 0, 0, 5], [0, 2, 13, 0]], [false, true, false, false], 0, [])
 	game.shells.grab()
 	await _frames(40)
@@ -137,6 +178,7 @@ func _throw() -> void:
 
 
 func _kadi() -> void:
+	await _go_to("hampi")
 	await _table([[5, 13, 18, 0], [6, 3, 0, 14], [1, 10, 0, 17], [12, 0, 4, 20]], [false, true, true, true], 0, [2])
 	# The tamarind lands on whoever stands two squares on.
 	var target: Vector2i = game.state.path.cell_at(0, 7)
@@ -157,7 +199,47 @@ func _kadi() -> void:
 				return
 
 
+func _big() -> void:
+	await _go_to("karavali")
+	await _table([[5, 13, 22, 0, 0, 31], [7, 0, 0, 0, 28, 44], [3, 17, 30, 0, 48, 0], [0, 9, 2, 0, 35, 0]], [true, true, true, false], 0, [6, 3], 7)
+	game._moves = game.state.legal_moves()
+	game._choose_value(6)
+	game._refresh_prompt()
+	game._point_at(game.board.piece_position(0, 1))
+	await _frames(20)
+
+
+func _places() -> void:
+	await _go_to("bidar")
+	game._stop_waiting()
+	game._moves = []
+	game.settings.rules.board_size = 5
+	game._show_title()
+	game._camera_blend = 0.0
+	game.menu.open("place")
+	await _frames(20)
+
+
+## The moment in the lesson when your seed can land on a button.
+func _learn() -> void:
+	await _go_to("kempu_nela")
+	await _table([[5, 14, 2, 0], [], [15, 5, 0, 0], []], [false, false, false, false], 0, [2], 5, [0, 2])
+	game._lesson = Lesson.new(game)  # the board leaves room for the guide
+	game._resized()
+	game.board.notes[Lesson.YOU] = Words.say("you")
+	game.board.refresh_names()
+	game._moves = game.state.legal_moves().filter(func(move: Dictionary) -> bool: return move.piece == 0)
+	game._choose_value(2)
+	game._refresh_prompt()
+	game.hud.coach(5, Lesson.STEPS, "lesson_land_on_it", false)
+	game._point_at(game.board.piece_position(0, 0))
+	await _frames(40)
+
+
 func _friends() -> void:
+	await _go_to("karavali")
+	game.hud.hide_coach()
+	game._moves = []
 	game._stop_waiting()
 	game._show_title()
 	game._camera_blend = 0.0
@@ -175,6 +257,7 @@ func _friends() -> void:
 
 
 func _rules() -> void:
+	await _go_to("kempu_nela")
 	game._show_title()
 	game._camera_blend = 0.0
 	game.menu.open("rules")
@@ -182,6 +265,7 @@ func _rules() -> void:
 
 
 func _kannada() -> void:
+	await _go_to("hampi")
 	Words.language = "kn"
 	game.menu.can_continue = false
 	game._show_title()
@@ -191,6 +275,7 @@ func _kannada() -> void:
 
 
 func _win() -> void:
+	await _go_to("kempu_nela")
 	await _table([[24, 24, 24, 24], [20, 9, 14, 0], [24, 18, 6, 11], [24, 12, 21, 3]], [true, true, true, true], 0, [])
 	game.state.phase = GameState.Phase.OVER
 	game.state.winner = 0

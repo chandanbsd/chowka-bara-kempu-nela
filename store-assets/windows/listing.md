@@ -15,6 +15,9 @@
     Play together on one computer
     Play with friends on the same Wi-Fi, without the internet
     Play online with a six-letter code
+    Five places to play: the red floor, Hampi, Mysuru, Karavali and Bidar
+    A 5×5 board, or a 7×7 one with six shells
+    Learn by playing: a short game that shows you each rule
     House rules you can switch
     English and Kannada
     No accounts, no ads, no tracking
@@ -24,10 +27,13 @@
 1. Two throws in hand: choose a throw, then a piece
 2. Four mouths up is chowka, and another throw
 3. Landing on a rival sends them home
-4. Friends join with a six-letter code
-5. Change the rules to the ones your house used
-6. The whole game is also in Kannada
-7. The first to bring all four pieces home wins
+4. The bigger 7×7 board, with six shells, on the Karavali coast
+5. Five places to play, such as Bidar by moonlight
+6. Learn by playing: each rule is shown as it comes up
+7. Friends join with a six-letter code
+8. Change the rules to the ones your house used
+9. The whole game is also in Kannada
+10. The first to bring all four pieces home wins
 
 Microsoft asks for screenshots without marketing text, so these are plain. The
 super hero art has no title in it, as required.

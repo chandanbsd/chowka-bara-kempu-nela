@@ -13,7 +13,7 @@ python3 tools/store_assets.py check      # only check sizes, formats and lengths
 | `ios` | Screenshots for the large (6.9") and medium (6.3") iPhone, app preview, icon, words |
 | `ipados` | Screenshots for the 13" iPad, app preview, icon |
 | `macos` | Screenshots, app preview, icon |
-| `android` | Phone, 7" and 10" tablet screenshots, feature graphic, icon, words in English and Kannada. `emulator` holds captures from the Android emulator |
+| `android` | Phone, 7" and 10" tablet screenshots (eight, the most Google takes; the others have ten), feature graphic, icon, words in English and Kannada. `emulator` holds captures from the Android emulator |
 | `windows` | Plain screenshots, super hero art, poster, box art, tile, trailer |
 | `linux` | Plain screenshots, icon, banner |
 | `social` | The pictures on the front page of the repository, and GitHub's link preview |

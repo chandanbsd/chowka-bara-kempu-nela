@@ -37,10 +37,10 @@ Two to four players, people and computers in any mix. In English and Kannada.
 **No accounts, no ads, no tracking.**
 
 <p align="center">
-  <img src="store-assets/ios/captures/02-throw.jpg" width="24%" alt="Four mouths up: Chowka!">
   <img src="store-assets/ios/captures/01-board.jpg" width="24%" alt="Choosing where to move">
-  <img src="store-assets/ios/captures/04-friends.jpg" width="24%" alt="Waiting for friends with a six-letter code">
-  <img src="store-assets/ios/captures/06-kannada.jpg" width="24%" alt="The title in Kannada">
+  <img src="store-assets/ios/captures/04-big.jpg" width="24%" alt="The 7×7 board, drawn in the sand">
+  <img src="store-assets/ios/captures/07-friends.jpg" width="24%" alt="Waiting for friends with a six-letter code">
+  <img src="store-assets/ios/captures/09-kannada.jpg" width="24%" alt="The title in Kannada, at Hampi">
 </p>
 
 ## Places to play

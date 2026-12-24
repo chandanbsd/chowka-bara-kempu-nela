@@ -9,10 +9,13 @@ Captions for Flathub (one sentence, no full stop):
 1. Choosing where to move with two throws in hand
 2. Four mouths up is chowka
 3. Sending a rival home
-4. Waiting for friends to join by code
-5. Changing the house rules
-6. The game in Kannada
-7. Winning the game
+4. Playing on the 7×7 board with six shells
+5. Choosing a place to play
+6. Learning the rules by playing
+7. Waiting for friends to join by code
+8. Changing the house rules
+9. The game in Kannada
+10. Winning the game
 
 Flathub prefers screenshots of the real window, taken on Linux with its frame
 and shadow. These show the same game without a frame, so retake them on Linux
