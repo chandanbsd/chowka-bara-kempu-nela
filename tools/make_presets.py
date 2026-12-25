@@ -14,6 +14,8 @@ RIGHTS = "Copyright 2026 chandanbsd"
 # Godot will not make an iPhone project without a team. Zeros do for the simulator.
 TEAM = os.environ.get("APPLE_TEAM_ID") or "0000000000"
 NETWORK = "Used to play with friends on the same Wi-Fi. Nothing leaves your network."
+# Godot's own code can use these, so Apple wants a reason even though the game never asks.
+UNUSED = "The game does not use the %s."
 PLIST = f"<key>NSLocalNetworkUsageDescription</key><string>{NETWORK}</string><key>ITSAppUsesNonExemptEncryption</key><false/><key>CFBundleLocalizations</key><array><string>en</string><string>kn</string></array>"
 
 windows = lambda arch: {
@@ -51,6 +53,8 @@ PRESETS = [
         "application/app_store_team_id": TEAM, "application/bundle_identifier": APP, "application/export_project_only": True,
         "application/short_version": version, "application/version": str(code), "application/targeted_device_family": 2,
         "application/additional_plist_content": PLIST, "application/delete_old_export_files_unconditionally": True,
+        "privacy/camera_usage_description": UNUSED % "camera", "privacy/microphone_usage_description": UNUSED % "microphone",
+        "privacy/photolibrary_usage_description": UNUSED % "photo library",
         "icons/icon_1024x1024": "res://icons/icon.png", "icons/icon_1024x1024_dark": "res://icons/ios_dark.png",
         "icons/icon_1024x1024_tinted": "res://icons/ios_tinted.png",
         "storyboard/use_custom_bg_color": True, "storyboard/custom_bg_color": "Color(0.16, 0.045, 0.03, 1)",
