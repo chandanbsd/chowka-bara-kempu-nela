@@ -8,7 +8,7 @@ config/name_localized={
 "kn": "ಚೌಕಾಬಾರ: ಕೆಂಪು ನೆಲ"
 }
 config/description="Chowka Bara, the cowrie-shell game of Karnataka."
-config/version="0.3.0"
+config/version="1.0.0"
 config/icon="res://icons/icon.png"
 run/main_scene="res://main.tscn"
 config/quit_on_go_back=false

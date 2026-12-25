@@ -1,5 +1,12 @@
 # What is new
 
+## 1.0.0
+
+The first version for the App Store. It plays exactly like 0.3.0.
+
+- On iPhone and iPad, the app now says that it does not use the camera, the
+  microphone or your photos.
+
 ## 0.3.0
 
 - *Learn by playing*, under How to play: a short game on the real board that shows
