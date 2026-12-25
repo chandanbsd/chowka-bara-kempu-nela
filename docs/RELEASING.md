@@ -59,7 +59,8 @@ Certificates, add a *Developer ID Application* certificate, then export it.
 ### Apple's check (Mac) and the App Store (iPhone and iPad)
 
 In App Store Connect: Users and Access, Integrations, App Store Connect API, make
-a key with the *App Manager* role.
+a key with the *Admin* role. A key with a lesser role may be refused when signing
+for the App Store.
 
 | Secret | Value |
 |---|---|
@@ -76,9 +77,31 @@ The words and pictures for each store are in `store-assets/`, one folder per
 platform.
 
 **iPhone and iPad.** Create the app in App Store Connect with the bundle ID
-`com.chandanbsd.kempunela`, set the four `APPLE_` secrets, then run the *App
-Store Connect* workflow. The build shows up under TestFlight after Apple has
-processed it. *This workflow has not been run yet: it needs the account.*
+`com.chandanbsd.kempunela`. Then send a build in one of two ways. Either way it
+shows up under TestFlight after Apple has processed it. *0.3.0 was sent from a Mac
+on 24 December 2026. The GitHub way has not been run yet.* Apple takes each
+version number only once, so raise it before sending another build.
+
+- From your own Mac, with Xcode installed but not opened or signed in:
+
+  ```bash
+  tools/release/testflight.sh
+  ```
+
+  Add `--check` to only see that Apple knows the key and the app. It needs the
+  API key described above in `~/.appstoreconnect/private_keys/AuthKey_<key ID>.p8`,
+  and `~/.appstoreconnect/release.env` with:
+
+  ```
+  APPLE_TEAM_ID=...
+  APPLE_API_KEY_ID=...
+  APPLE_API_ISSUER=...
+  ```
+
+  `GODOT=<path>` in that file picks the Godot to use. Without it, the script
+  downloads its own copy. Keep both files out of the project: it is public.
+- From GitHub: set the four `APPLE_` secrets, then run the *App Store Connect*
+  workflow.
 
 **Google Play.** Create the app with the package `com.chandanbsd.kempunela` and
 upload `…-google-play.aab` from a release that was signed with your own key.
