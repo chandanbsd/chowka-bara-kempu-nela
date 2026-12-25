@@ -78,8 +78,8 @@ platform.
 
 **iPhone and iPad.** Create the app in App Store Connect with the bundle ID
 `com.chandanbsd.kempunela`. Then send a build in one of two ways. Either way it
-shows up under TestFlight after Apple has processed it. *0.3.0 was sent from a Mac
-on 24 December 2026. The GitHub way has not been run yet.* Apple takes each
+shows up under TestFlight after Apple has processed it. *0.3.0 and 1.0.0 were sent
+from a Mac in December 2026. The GitHub way has not been run yet.* Apple takes each
 version number only once, so raise it before sending another build.
 
 - From your own Mac, with Xcode installed but not opened or signed in:
@@ -106,7 +106,13 @@ version number only once, so raise it before sending another build.
 **Google Play.** Create the app with the package `com.chandanbsd.kempunela` and
 upload `…-google-play.aab` from a release that was signed with your own key.
 
-**Mac App Store, Microsoft Store, Flathub.** Not set up yet.
+**Mac App Store.** Export the *macOS* preset, then run `tools/release/mac_store.sh
+<exported.zip> <folder>`. Without the `APPLE_` values it only makes an Xcode
+archive. With them it signs the archive and sends it, which the first time makes a
+Mac installer certificate and a store profile in the Apple account. *The archive
+has been made and checked. Signing and sending have not been run yet.*
+
+**Microsoft Store, Flathub.** Not set up yet.
 
 ## Building on your own computer
 

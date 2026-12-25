@@ -150,9 +150,25 @@ phrases. There is no gambling: the shells replace dice and nothing is staked.
 
 ## Notes for the reviewer
 
-    No sign-in is needed. "Play alone" shows the whole game at once.
-    To try online play, choose Play online, Make a room, and enter the code on a second device. "Start now with computers" fills any empty seats.
-    The game asks for the local network only for "Play on the same Wi-Fi".
+    WHAT IT IS: Chowka Bara, a traditional cowrie-shell board game from Karnataka, India, for families and anyone who enjoys board games. Two to four players race their pieces round a chalk board to the centre. The shells are the dice. There is no money, betting or prize of any kind, and there are no ads or in-app purchases.
+    HOW TO TRY IT: No sign-in is needed. "Play alone" shows the whole game at once. For the rules, choose How to play, then Learn by playing.
+    ONLINE PLAY: Choose Play online, Make a room, and enter the code on a second device. "Start now with computers" fills any empty seats.
+    LOCAL NETWORK: The game asks for this only for "Play on the same Wi-Fi".
+    OUTSIDE SERVICES: Only our own game server, which passes moves between the players in an online room. No accounts, analytics or advertising services.
+    REGIONS: The game works the same everywhere, in English and Kannada.
+
+*The drafts still hold a shorter version of this. App Store Connect refuses changes
+until the reviewer's contact name, email and phone number are filled in.*
+
+Before sending it to review, add a line that starts `TESTED ON:` with the devices and
+system versions you played it on. Apple's help page asks for this.
+
+**A recording from a real phone.** The form has no required place for one, but
+reviewers often ask for it with a developer's first apps, and that delays the
+review. So make one first, and add it under *Attachment* in App Review
+Information. On an iPhone with the newest iOS and the build being reviewed, start
+the screen recording, then open the game and show the lesson, some of a game
+against the computer, and a room code. Two or three minutes is enough.
 
 ## Encryption
 
