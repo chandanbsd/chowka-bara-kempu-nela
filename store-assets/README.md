@@ -10,7 +10,7 @@ python3 tools/store_assets.py check      # only check sizes, formats and lengths
 
 | Folder | Holds |
 |---|---|
-| `ios` | Screenshots for the large (6.9") and medium (6.3") iPhone, app preview, icon, words |
+| `ios` | Screenshots for the large (6.9") and medium (6.3") iPhone, app preview, icon, words for all of the App Store. `kannada` holds the same screenshots in Kannada, here and in the next two |
 | `ipados` | Screenshots for the 13" iPad, app preview, icon |
 | `macos` | Screenshots, app preview, icon |
 | `android` | Phone, 7" and 10" tablet screenshots (eight, the most Google takes; the others have ten), feature graphic, icon, words in English and Kannada. `emulator` holds captures from the Android emulator |
@@ -23,13 +23,19 @@ that store. `captures` holds the same pictures without words on them.
 
 ## How the pictures were taken
 
-`tools/store_pictures.gd` runs the real game at the exact size each store asks
-for, sets the table at a good moment and takes the picture. Phones and tablets
-are drawn with the graphics the game uses on phones. They were taken on a Mac,
-not on the devices.
+`tools/app_store_pictures.gd` makes the App Store's screenshots, and
+`tools/store_pictures.gd` all the others. Both run the real game at the exact size
+each store asks for, set the table at a good moment and take the picture. Phones
+and tablets are drawn with the graphics the game uses on phones. They were taken
+on a Mac, not on the devices.
 
-The films (`tools/film.sh`) are the real game with its own sound. The clip on the
-front page is seconds 4 to 17 of the Mac film.
+The App Store's fill the whole picture. The hero, the four places and the kadi are
+seen from low down, close to where the camera is behind the title; in play it looks
+from higher up. The others are the screens as they are, moved to make room for the
+words.
+
+The films (`tools/film.sh`) are the real game with its own sound and camera. The
+clip on the front page is from an earlier one.
 
 ## The rules they follow
 
@@ -37,7 +43,10 @@ Read on 24 December 2026:
 
 - [Apple, screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/):
   1 to 10 each, no see-through parts; medium iPhone and 13" iPad are required.
-  From April 2027 Apple also wants iPhone Duo pictures; those are not made yet.
+  From April 2027 Apple also wants iPhone Duo pictures of apps built with its newest
+  tools; those are not made yet.
+- [Apple, languages](https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations/):
+  Kannada is one of them.
 - [Apple, previews](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/):
   15 to 30 seconds, H.264 High, 30 frames a second, stereo AAC, up to 500 MB.
 - [Google Play](https://support.google.com/googleplay/android-developer/answer/9866151):

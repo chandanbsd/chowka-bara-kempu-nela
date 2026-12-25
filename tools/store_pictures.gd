@@ -55,6 +55,19 @@ func _run() -> void:
 			wanted = wanted.filter(func(name: String) -> bool: return name not in left_out)
 		if arg.begins_with("only="):
 			only = Array(arg.trim_prefix("only=").split(","))
+	await _open()
+	for name in wanted:
+		number += 1
+		if name not in only:
+			continue
+		await call("_" + name)
+		if not await _save("%02d-%s" % [number, name], "png" in args, CAPTIONS[name] if captioned else ""):
+			return
+	_close()
+
+
+## The game, in a window of the size that is asked for.
+func _open() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	Settings.folder = "user://check_%d_" % OS.get_process_id()
 	# Without a border, a window may be larger than the screen.
@@ -73,25 +86,28 @@ func _run() -> void:
 	Words.language = "en"
 	await _frames(5)
 	_as_on_device()
-	for name in wanted:
-		number += 1
-		if name not in only:
-			continue
-		await call("_" + name)
-		await RenderingServer.frame_post_draw
-		var picture := stage.get_texture().get_image()
-		if picture.get_size() != size:
-			push_error("%s came out as %s, not %s" % [name, picture.get_size(), size])
-			quit(1)
-			return
-		if captioned:
-			picture = await _with_caption(picture, CAPTIONS[name])
-		picture.convert(Image.FORMAT_RGB8)
-		var path := folder.path_join("%02d-%s" % [number, name])
-		if "png" in args:
-			picture.save_png(path + ".png")
-		else:
-			picture.save_jpg(path + ".jpg", 0.93)
+
+
+## Saves what the game shows. False, and the end of it all, if it cannot.
+func _save(name: String, png: bool, caption := "") -> bool:
+	await RenderingServer.frame_post_draw
+	var picture := stage.get_texture().get_image()
+	if picture.get_size() != size:
+		push_error("%s came out as %s, not %s" % [name, picture.get_size(), size])
+		quit(1)
+		return false
+	if caption != "":
+		picture = await _with_caption(picture, caption)
+	picture.convert(Image.FORMAT_RGB8)
+	var path := folder.path_join(name)
+	if png:
+		picture.save_png(path + ".png")
+	else:
+		picture.save_jpg(path + ".jpg", 0.93)
+	return true
+
+
+func _close() -> void:
 	for file in ["settings.json", "game.json"]:
 		if FileAccess.file_exists(Settings.folder + file):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.folder + file))

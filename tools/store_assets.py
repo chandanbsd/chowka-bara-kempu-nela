@@ -21,6 +21,12 @@ def shots(folder, size, kind, *extra):
                     "tools/store_pictures.gd", "--", f"{OUT}/{folder}", size, kind, *extra]
 
 
+def scenes(folder, size, kind, *extra):
+    job = shots(folder, size, kind, *extra)
+    job[1][job[1].index("tools/store_pictures.gd")] = "tools/app_store_pictures.gd"
+    return job
+
+
 def art(path, size, shape, *extra):
     return path, [G, "--path", ROOT, "--resolution", "640x400", "--script", "tools/key_art.gd", "--", f"{OUT}/{path}", size, shape, *extra]
 
@@ -34,16 +40,20 @@ def copy(path, icon, size=None):
 
 
 JOBS = [
-    shots("ios/screenshots-large-1320x2868", "1320x2868", "phone", "caption"),
-    shots("ios/screenshots-medium-1206x2622", "1206x2622", "phone", "caption"),
+    scenes("ios/screenshots-large-1320x2868", "1320x2868", "phone"),
+    scenes("ios/kannada/screenshots-large-1320x2868", "1320x2868", "phone", "kn"),
+    scenes("ios/screenshots-medium-1206x2622", "1206x2622", "phone"),
+    scenes("ios/kannada/screenshots-medium-1206x2622", "1206x2622", "phone", "kn"),
     shots("ios/captures", "1320x2868", "phone"),
     film("ios/app-preview-886x1920.mp4", "886x1920", "phone"),
     copy("ios/icon-1024.png", "icon.png"),
-    shots("ipados/screenshots-13-inch-2752x2064", "2752x2064", "tablet", "caption"),
+    scenes("ipados/screenshots-13-inch-2752x2064", "2752x2064", "tablet"),
+    scenes("ipados/kannada/screenshots-13-inch-2752x2064", "2752x2064", "tablet", "kn"),
     shots("ipados/captures", "2752x2064", "tablet"),
     film("ipados/app-preview-1600x1200.mp4", "1600x1200", "tablet"),
     copy("ipados/icon-1024.png", "icon.png"),
-    shots("macos/screenshots-2880x1800", "2880x1800", "desktop", "caption"),
+    scenes("macos/screenshots-2880x1800", "2880x1800", "desktop"),
+    scenes("macos/kannada/screenshots-2880x1800", "2880x1800", "desktop", "kn"),
     shots("macos/captures", "2880x1800", "desktop"),
     film("macos/app-preview-1920x1080.mp4", "1920x1080", "desktop"),
     copy("macos/icon-1024.png", "macos.png"),
@@ -66,10 +76,10 @@ JOBS = [
 
 # path pattern: (sizes allowed, formats, largest file, how many, see-through allowed)
 RULES = {
-    r"ios/(screenshots-large|captures)": ({(1320, 2868)}, "jpg png", None, (1, 10), False),
-    r"ios/screenshots-medium": ({(1206, 2622)}, "jpg png", None, (1, 10), False),
-    r"ipados/(screenshots|captures)": ({(2752, 2064)}, "jpg png", None, (1, 10), False),
-    r"macos/(screenshots|captures)": ({(2880, 1800)}, "jpg png", None, (1, 10), False),
+    r"ios/(kannada/)?(screenshots-large|captures)": ({(1320, 2868)}, "jpg png", None, (1, 10), False),
+    r"ios/(kannada/)?screenshots-medium": ({(1206, 2622)}, "jpg png", None, (1, 10), False),
+    r"ipados/(kannada/)?(screenshots|captures)": ({(2752, 2064)}, "jpg png", None, (1, 10), False),
+    r"macos/(kannada/)?(screenshots|captures)": ({(2880, 1800)}, "jpg png", None, (1, 10), False),
     r"(ios|ipados)/icon": ({(1024, 1024)}, "png", None, (1, 1), False),
     r"macos/icon": ({(1024, 1024)}, "png", None, (1, 1), True),
     r"android/phone": ({(1440, 2560)}, "jpg png", 8 * MB, (4, 8), False),
@@ -107,12 +117,26 @@ def make(job):
 
 def measure(path):
     if path.endswith(".mp4"):
-        # Straight from the file: how long it says it lasts, and how large.
-        data = open(path, "rb").read()
-        head = data[data.index(b"moov"):]
-        at = head.index(b"mvhd") + 4
-        scale, length = struct.unpack(">II", head[at + 12:at + 20]) if head[at] == 0 else struct.unpack(">IQ", head[at + 20:at + 32])
-        sizes = [struct.unpack(">II", head[m.end() + (76 if head[m.end()] == 0 else 88):][:8]) for m in re.finditer(b"tkhd", head)]
+        # Straight from the file: how long it says it lasts, and how large. Each
+        # part of it starts with its length and name, and some hold other parts.
+        data, found = open(path, "rb").read(), {}
+
+        def parts(at, end):
+            while at + 8 <= end:
+                length, name = struct.unpack(">I4s", data[at:at + 8])
+                start = at + 8
+                if length == 1:
+                    length, start = struct.unpack(">Q", data[start:start + 8])[0], at + 16
+                length = length or end - at
+                if name in (b"moov", b"trak"):
+                    parts(start, at + length)
+                found.setdefault(name, []).append(data[start:start + 120])
+                at += length
+
+        parts(0, len(data))
+        head = found[b"mvhd"][0]
+        scale, length = struct.unpack(">II", head[12:20]) if head[0] == 0 else struct.unpack(">IQ", head[20:32])
+        sizes = [struct.unpack(">II", t[76:84] if t[0] == 0 else t[88:96]) for t in found[b"tkhd"]]
         return max((w >> 16, h >> 16) for w, h in sizes), False, length / scale
     out = subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", "-g", "hasAlpha", path], capture_output=True, text=True).stdout
     return tuple(int(re.search(rf"pixel{x}: (\d+)", out)[1]) for x in ("Width", "Height")), "hasAlpha: yes" in out, None

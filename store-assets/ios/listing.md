@@ -17,17 +17,32 @@ One listing covers all three when they share the bundle ID
 
 **Keywords** (100)
 
-    chowkabara,chowka,cowrie,kavade,indian,traditional,ludo,pachisi,dice,family,kannada,multiplayer
+    chowkabara,ashta,chamma,pachisi,ludo,dice,shells,indian,traditional,family,hampi,mysore,kannada
 
 **Promotional text** (170)
 
-    Shake four cowrie shells, let go, and race your pieces around a board chalked on a red-oxide floor. Play alone, side by side, or with friends far away.
+    A red floor in the afternoon sun. A temple at sunset. A palace, a beach, a moonlit hall. Shake the cowrie shells, let go, and play the game Karnataka grew up with.
 
 **Description** (4000)
 
-    Chowka Bara is a race game from Karnataka, played for generations with cowrie shells on a board chalked on the floor. Kempu Nela means red floor: the polished red-oxide kind that keeps old houses cool in the afternoon.
+    Afternoon sun through the window bars. A board chalked on a cool red floor. Four cowrie shells, and everyone leaning in to see how they land.
 
+    Chowka Bara is the race game that families in Karnataka have played for generations. Kempu Nela means red floor, the polished red-oxide kind that keeps old houses cool. This is that game, made to look and sound the way you remember it.
+
+    SHAKE, AND LET GO
     Hold the shells to shake them. Let go, and count the mouths that face up. Four is chowka, none is bara, and both give you another throw. Bring your four pieces around the outer ring, land on a rival to send them home, then turn inside and reach the centre before anyone else.
+
+    FIVE PLACES ACROSS KARNATAKA
+    • Kempu Nela: the red floor at home, with the sun through the window bars
+    • Hampi: carved into a temple's stone floor, at sunset
+    • Mysuru: rosewood inlay under the palace's stained glass
+    • Karavali: drawn in the sand, in the shade of coconut palms
+    • Bidar: Bidri silver by lamplight, on a moonlit night
+
+    MADE WITH CARE
+    • Tamarind seeds, bits of bangle, buttons and pebbles for pieces
+    • Shells that tumble, knock and settle the way real ones do
+    • English and Kannada throughout
 
     PLAY YOUR WAY
     • Alone, against the computer at three strengths
@@ -35,26 +50,11 @@ One listing covers all three when they share the bundle ID
     • With friends on the same Wi-Fi, no internet needed
     • With friends far away, using a six-letter code
 
-    FIVE PLACES ACROSS KARNATAKA
-    • Kempu Nela: the red floor at home, with the sun through the window bars
-    • Hampi: cut into a temple's stone floor, at sunset
-    • Mysuru: rosewood inlay under the palace's stained glass
-    • Karavali: drawn in the sand, in the shade of coconut palms
-    • Bidar: Bidri silver by lamplight, on a moonlit night
-
-    A SMALL BOARD OR A BIG ONE
-    The usual board is 5×5, with four shells and four pieces each. The 7×7 board has six shells, six pieces each and three rings. Leave a whole afternoon for it.
-
     NEW TO IT?
     Learn by playing: a short game that shows you each rule as it comes up.
 
     THE WAY YOUR HOUSE PLAYED IT
-    Every family has its own rules, so they are switches: whether you must capture before going inside, whether the last throw must be exact, what happens after three bonus throws in a row, and whether two pieces on a square make a pair.
-
-    MADE WITH CARE
-    • Tamarind seeds, bangles, buttons and pebbles for pieces
-    • Shells that tumble, knock and settle the way real ones do
-    • English and Kannada throughout
+    Every family has its own rules, so they are switches: whether you must capture before going inside, whether the last throw must be exact, what happens after three bonus throws in a row, and whether two pieces on a square make a pair. Play on the usual 5×5 board, or on a 7×7 one with six shells and three rings, and leave a whole afternoon for it.
 
     NOTHING TO SIGN UP FOR
     No accounts, no ads, no purchases and no tracking.
@@ -62,6 +62,76 @@ One listing covers all three when they share the bundle ID
 **What's new** (first version)
 
     The first version. Tell us how your house played it.
+
+## In Kannada
+
+App Store Connect takes *Kannada* as a language of its own. Its pictures are in the
+`kannada` folder of each device.
+
+| Field | Limit | Text |
+|---|---|---|
+| Name | 30 | ಚೌಕಾಬಾರ: ಕೆಂಪು ನೆಲ |
+| Subtitle | 30 | ಕರ್ನಾಟಕದ ಕವಡೆ ಆಟ |
+
+**Keywords** (100)
+
+    ಚೌಕಬಾರ,ಕವಡೆ,ಪಗಡೆ,ಲೂಡೋ,ಕನ್ನಡ,ಹಳ್ಳಿ ಆಟ,ಹಂಪಿ,ಮೈಸೂರು,chowkabara,ludo
+
+**Promotional text** (170)
+
+    ಬಿಸಿಲು ಬಿದ್ದ ಕೆಂಪು ನೆಲ, ಸಂಜೆಯ ಹಂಪಿ, ಮೈಸೂರು ಅರಮನೆ, ಕರಾವಳಿಯ ಮರಳು, ಬೀದರಿನ ಬೆಳದಿಂಗಳು. ಕವಡೆ ಕುಲುಕಿ ಎಸೆಯಿರಿ, ಚೌಕಾಬಾರ ಆಡಿ.
+
+**Description** (4000)
+
+    ಕಿಟಕಿಯ ಸರಳುಗಳ ನಡುವೆ ಮಧ್ಯಾಹ್ನದ ಬಿಸಿಲು. ತಣ್ಣನೆಯ ಕೆಂಪು ನೆಲದ ಮೇಲೆ ಸೀಮೆಸುಣ್ಣದಿಂದ ಬರೆದ ಮನೆ. ಕೈಯಲ್ಲಿ ನಾಲ್ಕು ಕವಡೆ.
+
+    ಚೌಕಾಬಾರ ಕರ್ನಾಟಕದ ಸಾಂಪ್ರದಾಯಿಕ ಆಟ. ಕೆಂಪು ನೆಲ ಎಂದರೆ ಹಳೆಯ ಮನೆಗಳ ತಣ್ಣನೆಯ ಕೆಂಪು ಗಾರೆ ನೆಲ.
+
+    ಕವಡೆ ಕುಲುಕಿ, ಬಿಟ್ಟು ಎಸೆಯಿರಿ
+    ಮೇಲಾಗಿ ಬಿದ್ದ ಬಾಯಿಗಳನ್ನು ಎಣಿಸಿ. ನಾಲ್ಕಾದರೆ ಚೌಕ, ಒಂದೂ ಇಲ್ಲದಿದ್ದರೆ ಬಾರ. ಎರಡಕ್ಕೂ ಮತ್ತೊಂದು ಎಸೆತ. ಎದುರಾಳಿಯ ಕಾಯಿ ಕಡಿದು ಒಳಸುತ್ತಿಗೆ ಹೋಗಿ, ನಾಲ್ಕೂ ಕಾಯಿಗಳನ್ನು ಮೊದಲು ನಡುಮನೆ ಸೇರಿಸಿ.
+
+    ಕರ್ನಾಟಕದ ಐದು ಜಾಗಗಳು
+    • ಕೆಂಪು ನೆಲ: ಹಳೆಯ ಮನೆ, ಮಧ್ಯಾಹ್ನದ ಬಿಸಿಲು
+    • ಹಂಪಿ: ಗುಡಿಯ ಕಲ್ಲು ನೆಲ, ಸೂರ್ಯ ಮುಳುಗುವ ಹೊತ್ತು
+    • ಮೈಸೂರು: ಅರಮನೆಯ ಬೀಟೆ ಮರ, ಬಣ್ಣದ ಗಾಜಿನ ಬೆಳಕು
+    • ಕರಾವಳಿ: ತೆಂಗಿನ ನೆರಳು, ಕಡಲ ತೀರದ ಮರಳು
+    • ಬೀದರ್: ಬೆಳದಿಂಗಳ ರಾತ್ರಿ, ಬಿದ್ರಿ ಬೆಳ್ಳಿ
+
+    ನಿಮಗೆ ಬೇಕಾದ ಹಾಗೆ ಆಡಿ
+    • ಕಂಪ್ಯೂಟರ್ ಜೊತೆ ಒಬ್ಬರೇ ಆಡಿ
+    • ಒಂದೇ ಸಾಧನದಲ್ಲಿ ಒಟ್ಟಿಗೆ ಆಡಿ
+    • ಒಂದೇ ವೈ-ಫೈನಲ್ಲಿ ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದೆ ಆಡಿ
+    • ದೂರದ ಗೆಳೆಯರ ಜೊತೆ ಆರು ಅಕ್ಷರದ ಕೋಡ್‌ನಿಂದ ಆಡಿ
+    • 5×5 ಮನೆ ಅಥವಾ 7×7 ಮನೆ
+    • ಆಟ ಹೊಸದಾದರೆ, ಆಡುತ್ತಾ ಕಲಿಯಿರಿ
+
+    ಖಾತೆ ಬೇಡ, ಜಾಹೀರಾತು ಇಲ್ಲ.
+
+**What's new** (first version)
+
+    ಮೊದಲ ಆವೃತ್ತಿ. ನಿಮ್ಮ ಮನೆಯಲ್ಲಿ ಹೇಗೆ ಆಡುತ್ತಿದ್ದರು, ನಮಗೆ ತಿಳಿಸಿ.
+
+## Where the files go
+
+*The words, pictures, films and reviewer notes were put into the drafts for iPhone,
+iPad and Mac on 24 December 2026. Still empty there: the build, age rating, app
+privacy, price and who the reviewer can contact. The draft's version number has to
+match the build's.*
+
+In App Store Connect, open the version, choose the language, and drop these in.
+The pictures are numbered in the order to show them: the first three appear in
+search results.
+
+| Place | English | Kannada |
+|---|---|---|
+| iPhone, large display | `ios/screenshots-large-1320x2868` | `ios/kannada/screenshots-large-1320x2868` |
+| iPhone, medium display (required) | `ios/screenshots-medium-1206x2622` | `ios/kannada/screenshots-medium-1206x2622` |
+| iPad 13-inch | `ipados/screenshots-13-inch-2752x2064` | `ipados/kannada/screenshots-13-inch-2752x2064` |
+| Mac | `macos/screenshots-2880x1800` | `macos/kannada/screenshots-2880x1800` |
+
+The previews are `ios/app-preview-886x1920.mp4`, `ipados/app-preview-1600x1200.mp4`
+and `macos/app-preview-1920x1080.mp4`. They have few words, so they suit both
+languages. As the poster frame, choose 5.5 seconds in: "Chowka!".
 
 ## App privacy answers
 
