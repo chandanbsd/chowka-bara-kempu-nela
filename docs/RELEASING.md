@@ -73,8 +73,8 @@ With these, Mac releases are also checked by Apple and open without a warning.
 
 ## Stores
 
-The words and pictures for each store are in `store-assets/`, one folder per
-platform.
+The pictures and films for each store are in `store-assets/`, one folder per
+platform. The words are kept in the stores themselves.
 
 **iPhone and iPad.** Create the app in App Store Connect with the bundle ID
 `com.chandanbsd.kempunela`. Then send a build in one of two ways. Either way it

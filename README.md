@@ -127,7 +127,7 @@ godot --path .
 | `rooms` | The online room server, in C# |
 | `server` | The same server for Cloudflare Workers, not in use |
 | `tools` | Make the meshes, sounds, icons, store pictures and films |
-| `store-assets` | Pictures, films and words for each store |
+| `store-assets` | Pictures and films for each store |
 | `docs` | [How to make a release](docs/RELEASING.md) |
 
 ## How playing together works

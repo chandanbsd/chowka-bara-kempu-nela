@@ -1,4 +1,4 @@
-# Store pictures, films and words
+# Store pictures and films
 
 One folder per platform. Everything here is made from the game itself:
 
@@ -10,16 +10,16 @@ python3 tools/store_assets.py check      # only check sizes, formats and lengths
 
 | Folder | Holds |
 |---|---|
-| `ios` | Screenshots for the large (6.9") and medium (6.3") iPhone, app preview, header, search results picture, icon, words for all of the App Store. `kannada` holds the same screenshots in Kannada, here and in the next two |
+| `ios` | Screenshots for the large (6.9") and medium (6.3") iPhone, app preview, header, search results picture, icon. `kannada` holds the same screenshots in Kannada, here and in the next two |
 | `ipados` | Screenshots for the 13" iPad, app preview, icon |
 | `macos` | Screenshots, app preview, icon |
-| `android` | Phone, 7" and 10" tablet screenshots (eight, the most Google takes; the others have ten), feature graphic, icon, words in English and Kannada. `emulator` holds captures from the Android emulator |
+| `android` | Phone, 7" and 10" tablet screenshots (eight, the most Google takes; the others have ten), feature graphic, icon. `emulator` holds captures from the Android emulator |
 | `windows` | Plain screenshots, super hero art, poster, box art, tile, trailer |
 | `linux` | Plain screenshots, icon, banner |
 | `social` | The pictures on the front page of the repository, and GitHub's link preview |
 
-`listing.md` in each folder has the name, description, keywords and answers for
-that store. `captures` holds the same pictures without words on them.
+The names, descriptions and other words are kept in the stores themselves, so that
+there is only one copy of them. `captures` holds the same pictures without words on them.
 
 ## How the pictures were taken
 
