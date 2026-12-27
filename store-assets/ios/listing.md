@@ -113,10 +113,10 @@ App Store Connect takes *Kannada* as a language of its own. Its pictures are in 
 
 ## Where the files go
 
-*The words, pictures, films and reviewer notes were put into the drafts for iPhone,
-iPad and Mac on 24 December 2026. Still empty there: the build, age rating, app
-privacy, price and who the reviewer can contact. The draft's version number has to
-match the build's.*
+*The words, pictures, films, header, search banner, reviewer notes and the 1.0.0
+builds are in the drafts for iPhone, iPad and Mac (26 December 2026). Still empty
+there: age rating, content rights, app privacy, price, countries and who the
+reviewer can contact.*
 
 In App Store Connect, open the version, choose the language, and drop these in.
 The pictures are numbered in the order to show them: the first three appear in
@@ -132,6 +132,12 @@ search results.
 The previews are `ios/app-preview-886x1920.mp4`, `ipados/app-preview-1600x1200.mp4`
 and `macos/app-preview-1920x1080.mp4`. They have few words, so they suit both
 languages. As the poster frame, choose 5.5 seconds in: "Chowka!".
+
+The header (`ios/header-3840x1646.png`) and the search results picture
+(`ios/search-results-3840x2560.png`) go under *Header and Search Results*. iPhones
+and iPads with system 27 or later show them; the Mac has no place for them. They
+have no words, so both languages use the same two. Apple may crop them to the
+middle, so the shells and most of the board are there.
 
 ## App privacy answers
 

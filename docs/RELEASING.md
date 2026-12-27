@@ -109,8 +109,8 @@ upload `…-google-play.aab` from a release that was signed with your own key.
 **Mac App Store.** Export the *macOS* preset, then run `tools/release/mac_store.sh
 <exported.zip> <folder>`. Without the `APPLE_` values it only makes an Xcode
 archive. With them it signs the archive and sends it, which the first time makes a
-Mac installer certificate and a store profile in the Apple account. *The archive
-has been made and checked. Signing and sending have not been run yet.*
+Mac installer certificate and a store profile in the Apple account. *1.0.0 was
+sent this way on 26 December 2026.*
 
 **Microsoft Store, Flathub.** Not set up yet.
 
