@@ -13,7 +13,7 @@ One listing covers all three when they share the bundle ID
 | Privacy policy | | https://github.com/chandanbsd/chowka-bara-kempu-nela/blob/main/PRIVACY.md |
 | Support | | https://github.com/chandanbsd/chowka-bara-kempu-nela/issues |
 | Marketing | | https://github.com/chandanbsd/chowka-bara-kempu-nela |
-| Copyright | | 2026 chandanbsd |
+| Copyright | | As in App Store Connect |
 
 **Keywords** (100)
 
@@ -114,9 +114,9 @@ App Store Connect takes *Kannada* as a language of its own. Its pictures are in 
 ## Where the files go
 
 *The words, pictures, films, header, search banner, reviewer notes and the 1.0.0
-builds are in the drafts for iPhone, iPad and Mac (26 December 2026). Still empty
-there: age rating, content rights, app privacy, price, countries and who the
-reviewer can contact.*
+builds are in the drafts for iPhone, iPad and Mac (26 December 2026). So are the
+age rating, content rights, price (free) and countries (all). Still empty there:
+app privacy, and who the reviewer can contact.*
 
 In App Store Connect, open the version, choose the language, and drop these in.
 The pictures are numbered in the order to show them: the first three appear in
